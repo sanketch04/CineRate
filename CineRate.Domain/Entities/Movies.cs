@@ -17,6 +17,9 @@ namespace CineRate.Domain.Entities
 
         public string? PosterUrl { get; set; }
 
+        public int? TmdbMovieId { get; set; }
+
+
         #endregion
     }
 }

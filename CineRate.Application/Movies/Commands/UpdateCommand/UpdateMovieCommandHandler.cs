@@ -15,25 +15,18 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
 
         #region Ctor
 
-        public UpdateMovieCommandHandler(
-            IMovieRepository movieRepository)
+        public UpdateMovieCommandHandler(IMovieRepository movieRepository)
         {
             _movieRepository = movieRepository;
         }
-
-       
 
         #endregion
 
         #region HandleAsync
 
-        public async Task<bool> Handle(
-            UpdateMovieCommand command,
-            CancellationToken cancellationToken)
+        public async Task<bool> Handle(UpdateMovieCommand command,CancellationToken cancellationToken)
         {
-            var existingMovie = await _movieRepository.GetByIdAsync(
-                command.Id,
-                cancellationToken);
+            var existingMovie = await _movieRepository.GetByIdAsync(command.Id,cancellationToken);
 
             if (existingMovie == null)
             {
@@ -53,9 +46,7 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
 
             existingMovie.UpdatedAtUtc = DateTime.UtcNow;
 
-            await _movieRepository.UpdateAsync(
-                existingMovie,
-                cancellationToken);
+            await _movieRepository.UpdateAsync(existingMovie,cancellationToken);
 
             return true;
         }

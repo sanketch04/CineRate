@@ -7,6 +7,7 @@ using CineRate.Application.Movies.Commands.UpdateMovie;
 using CineRate.Application.Movies.Queries.GetAllMovies;
 using CineRate.Application.Movies.Queries.GetById;
 using CineRate.Application.Movies.Queries.GetMovieById;
+using CineRate.Application.Movies.Queries.GetTmdbMovieDetails;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using System.IO;
@@ -232,6 +233,45 @@ namespace CineRate.API.Controllers
 
             return NoContent();
         }
+
+
+        #region Get TMDB Movie Details And Reviews
+
+        [HttpGet("{id:int}/tmdb")]
+        public async Task<IActionResult> GetTmdbMovieDetails(
+            int id,
+            [FromQuery] int page = 1,
+            CancellationToken cancellationToken = default)
+        {
+            if (page <= 0)
+            {
+                return BadRequest(new
+                {
+                    message = "Review page must be greater than zero."
+                });
+            }
+
+            var query = new GetTmdbMovieDetailsQuery(
+                id,
+                page);
+
+            var result = await _sender.Send(
+                query,
+                cancellationToken);
+
+            if (result == null)
+            {
+                return NotFound(new
+                {
+                    message = $"Movie with ID {id} was not found."
+                });
+            }
+
+            return Ok(result);
+        }
+
+        #endregion
+
 
         #endregion
     }

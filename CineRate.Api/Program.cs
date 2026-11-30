@@ -1,13 +1,15 @@
 using CineRate.Application.Common.Interfaces;
 using CineRate.Application.Movies.Commands.CreateMovie;
+using CineRate.Application.Movies.Commands.DeleteMovie;
 using CineRate.Application.Movies.Commands.UpdateMovie;
 using CineRate.Application.Movies.Queries.GetAllMovies;
 using CineRate.Application.Movies.Queries.GetMovieById;
+using CineRate.Infrastructure.Configuration;
 using CineRate.Infrastructure.Persistence;
 using CineRate.Infrastructure.Repositories;
-using Microsoft.EntityFrameworkCore;
+using CineRate.Infrastructure.Services;
 using MediatR;
-using CineRate.Application.Movies.Commands.DeleteMovie;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,12 +38,14 @@ builder.Services.AddMediatR(cfg =>
 });
 
 #endregion
-//Command-Handler
-builder.Services.AddScoped<CreateMovieCommandHandler>();
-builder.Services.AddScoped<GetMovieByIdQueryHandler>();
-builder.Services.AddScoped<GetAllMoviesQueryHandler>();
-builder.Services.AddScoped<UpdateMovieCommandHandler>();
-builder.Services.AddScoped<DeleteMovieCommandHandler>();
+//TMDB service
+builder.Services.Configure<TmdbOptions>(
+    builder.Configuration.GetSection(
+        TmdbOptions.SectionName));
+
+builder.Services.AddHttpClient<
+    ITmdbMovieService,
+    TmdbMovieService>();
 
 
 #region Poster Storage
@@ -70,7 +74,6 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
-
 }
 
 app.UseHttpsRedirection();

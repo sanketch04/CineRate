@@ -29,6 +29,7 @@ namespace CineRate.Application.Movies.Queries.GetAllMovies
         {
             var movies = await _movieRepository.GetAllAsync(cancellationToken);
 
+
             var response = movies.Select(movie => new MovieResponseDto
             {
                 Id = movie.Id,
@@ -38,10 +39,13 @@ namespace CineRate.Application.Movies.Queries.GetAllMovies
                 Genre = movie.Genre,
                 Description = movie.Description,
                 CreatedAtUtc = movie.CreatedAtUtc,
-                UpdatedAtUtc = movie.UpdatedAtUtc
+                UpdatedAtUtc = movie.UpdatedAtUtc,
+                PosterUrl = movie.PosterUrl,
+                TmdbMovieId = movie.TmdbMovieId
             }).ToList();
 
             return response;
+
         }
 
         #endregion

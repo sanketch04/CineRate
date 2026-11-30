@@ -45,7 +45,8 @@ namespace CineRate.Application.Movies.Queries.GetMovieById
                 Genre = movie.Genre,
                 Description = movie.Description,
                 CreatedAtUtc = movie.CreatedAtUtc,
-                UpdatedAtUtc = movie.UpdatedAtUtc
+                UpdatedAtUtc = movie.UpdatedAtUtc,
+                TmdbMovieId = movie.TmdbMovieId
             };
 
             return response;

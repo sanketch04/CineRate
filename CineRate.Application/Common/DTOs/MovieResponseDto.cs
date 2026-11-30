@@ -1,4 +1,5 @@
-﻿namespace CineRate.Application.Common.DTOs
+﻿
+namespace CineRate.Application.Common.DTOs
 {
     public class MovieResponseDto
     {
@@ -21,6 +22,12 @@
         public DateTime? UpdatedAtUtc { get; set; }
 
         public string? PosterUrl { get; set; }
+
+        #region TMDB Properties
+
+        public int? TmdbMovieId { get; set; }
+
+        #endregion
 
         #endregion
     }

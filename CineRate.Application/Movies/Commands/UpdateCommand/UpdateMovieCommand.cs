@@ -11,7 +11,7 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
         public string Title { get; set; } = string.Empty;
 
         public string DirectorName { get; set; } = string.Empty;
-
+        
         public int ReleaseYear { get; set; }
 
         public string Genre { get; set; } = string.Empty;

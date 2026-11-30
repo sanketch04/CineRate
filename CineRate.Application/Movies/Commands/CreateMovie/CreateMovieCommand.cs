@@ -19,6 +19,8 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
 
         public string? PosterUrl { get; set; }
 
+        public int? TmdbMovieId { get; set; }
+
         #endregion
     }
 }

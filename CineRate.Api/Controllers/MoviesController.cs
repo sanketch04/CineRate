@@ -1,5 +1,4 @@
-﻿
-using CineRate.Application.Common.DTOs;
+﻿using CineRate.Application.Common.DTOs;
 using CineRate.Application.Common.Interfaces;
 using CineRate.Application.Movies.Commands.CreateMovie;
 using CineRate.Application.Movies.Commands.DeleteMovie;
@@ -69,8 +68,7 @@ namespace CineRate.API.Controllers
                     });
                 }
 
-                await using var posterStream =
-                    dto.Poster.OpenReadStream();
+                await using var posterStream = dto.Poster.OpenReadStream();
 
                 posterUrl = await _posterStorageService.SavePosterAsync(
                     posterStream,

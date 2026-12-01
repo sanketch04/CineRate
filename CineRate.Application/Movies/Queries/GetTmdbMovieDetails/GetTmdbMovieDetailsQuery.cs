@@ -4,8 +4,7 @@ using MediatR;
 
 namespace CineRate.Application.Movies.Queries.GetTmdbMovieDetails
 {
-    public class GetTmdbMovieDetailsQuery
-        : IRequest<TmdbMovieDetailsResponseDto?>
+    public class GetTmdbMovieDetailsQuery : IRequest<TmdbMovieDetailsResponseDto?>
     {
         #region Ctor
 

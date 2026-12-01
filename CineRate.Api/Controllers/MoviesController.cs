@@ -207,7 +207,7 @@ namespace CineRate.API.Controllers
 
         #endregion
 
-        #region Delete Movie
+        #region Remove Movie
 
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteMovie(

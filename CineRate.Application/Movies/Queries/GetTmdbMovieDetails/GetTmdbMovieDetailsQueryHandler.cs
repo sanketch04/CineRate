@@ -39,9 +39,7 @@ namespace CineRate.Application.Movies.Queries.GetTmdbMovieDetails
             CancellationToken cancellationToken)
         {
             // Step 1: Get CineRate movie from database.
-            var movie = await _movieRepository.GetByIdAsync(
-                query.CineRateMovieId,
-                cancellationToken);
+            var movie = await _movieRepository.GetByIdAsync(query.CineRateMovieId,cancellationToken);
 
             if (movie == null)
             {

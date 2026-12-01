@@ -19,6 +19,7 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
 
         public string? PosterUrl { get; set; }
 
+        //TMDB URL--Live 
         public int? TmdbMovieId { get; set; }
 
         #endregion

@@ -25,9 +25,9 @@ namespace CineRate.Application.Movies.Queries.GetMovieById
 
         #region Handle
 
-        public async Task<MovieResponseDto?> Handle(GetMovieByIdQuery query,CancellationToken cancellationToken)
+        public async Task<MovieResponseDto?> Handle(GetMovieByIdQuery query,
+            CancellationToken cancellationToken)
         {
-
 
             var movie = await _movieRepository.GetByIdAsync(query.Id, cancellationToken);
 

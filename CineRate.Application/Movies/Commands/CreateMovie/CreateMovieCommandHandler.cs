@@ -12,8 +12,7 @@ using MediatR;
 
 namespace CineRate.Application.Movies.Commands.CreateMovie
 {
-    public class CreateMovieCommandHandler
-        : IRequestHandler<CreateMovieCommand, int>
+    public class CreateMovieCommandHandler: IRequestHandler<CreateMovieCommand, int>
     {
         #region Fields
 
@@ -36,13 +35,10 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
 
         #region Handle
 
-        public async Task<int> Handle(
-            CreateMovieCommand command,
-            CancellationToken cancellationToken)
+        public async Task<int> Handle(CreateMovieCommand command,CancellationToken cancellationToken)
         {
             // Step 1: Search TMDB by title and release year.
-            var tmdbMovies =
-                await _tmdbMovieService.SearchMoviesAsync(
+            var tmdbMovies =await _tmdbMovieService.SearchMoviesAsync(
                     command.Title,
                     command.ReleaseYear,
                     cancellationToken);

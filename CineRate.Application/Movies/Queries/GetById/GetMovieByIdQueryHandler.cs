@@ -46,6 +46,7 @@ namespace CineRate.Application.Movies.Queries.GetMovieById
                 Description = movie.Description,
                 CreatedAtUtc = movie.CreatedAtUtc,
                 UpdatedAtUtc = movie.UpdatedAtUtc,
+                PosterUrl = movie.PosterUrl,
                 TmdbMovieId = movie.TmdbMovieId
             };
 

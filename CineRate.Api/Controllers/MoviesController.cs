@@ -21,21 +21,19 @@ namespace CineRate.API.Controllers
         #region Fields
 
         private readonly ISender _sender;
-        private readonly IPosterStorageService _posterStorageService;
 
         #endregion
 
         #region Ctor
 
         public MoviesController(
-            ISender sender,
-            IPosterStorageService posterStorageService)
+            ISender sender)
         {
             _sender = sender;
-            _posterStorageService = posterStorageService;
         }
 
         #endregion
+
 
         #region Create Movie
 
@@ -45,22 +43,23 @@ namespace CineRate.API.Controllers
             [FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
         {
-            string? posterUrl = null;
+            var allowedExtensions = new[]
+            {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
+            Stream? posterStream = null;
+            string? posterExtension = null;
 
             if (dto.Poster != null && dto.Poster.Length > 0)
             {
-                var allowedExtensions = new[]
-                {
-                    ".jpg",
-                    ".jpeg",
-                    ".png",
-                    ".webp"
-                };
-
-                var fileExtension = Path.GetExtension(
+                posterExtension = Path.GetExtension(
                     dto.Poster.FileName).ToLowerInvariant();
 
-                if (!allowedExtensions.Contains(fileExtension))
+                if (!allowedExtensions.Contains(posterExtension))
                 {
                     return BadRequest(new
                     {
@@ -68,36 +67,45 @@ namespace CineRate.API.Controllers
                     });
                 }
 
-                await using var posterStream = dto.Poster.OpenReadStream();
-
-                posterUrl = await _posterStorageService.SavePosterAsync(
-                    posterStream,
-                    fileExtension,
-                    cancellationToken);
+                posterStream = dto.Poster.OpenReadStream();
             }
 
-            var command = new CreateMovieCommand
+            try
             {
-                Title = dto.Title,
-                DirectorName = dto.DirectorName,
-                ReleaseYear = dto.ReleaseYear,
-                Genre = dto.Genre,
-                Description = dto.Description,
-                PosterUrl = posterUrl
-            };
-
-            var movieId = await _sender.Send(command,cancellationToken);
-
-            return Created($"/api/movies/{movieId}",
-                new
+                var command = new CreateMovieCommand
                 {
-                    id = movieId,
-                    posterUrl,
-                    message = "Movie created successfully."
-                });
+                    Title = dto.Title,
+                    DirectorName = dto.DirectorName,
+                    ReleaseYear = dto.ReleaseYear,
+                    Genre = dto.Genre,
+                    Description = dto.Description,
+                    PosterStream = posterStream,
+                    PosterExtension = posterExtension
+                };
+
+                var movieId = await _sender.Send(
+                    command,
+                    cancellationToken);
+
+                return Created(
+                    $"/api/movies/{movieId}",
+                    new
+                    {
+                        id = movieId,
+                        message = "Movie created successfully."
+                    });
+            }
+            finally
+            {
+                if (posterStream != null)
+                {
+                    await posterStream.DisposeAsync();
+                }
+            }
         }
 
         #endregion
+
 
         #region Get Movie By Id
 
@@ -144,75 +152,87 @@ namespace CineRate.API.Controllers
 
         #endregion
 
+
         #region Update Movie
 
         [HttpPut("{id:int}")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UpdateMovie(int id,[FromForm] CreateMovieDto dto,
+        public async Task<IActionResult> UpdateMovie(
+            int id,
+            [FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
         {
-            string? posterUrl = null;
+            var allowedExtensions = new[]
+            {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
+            Stream? posterStream = null;
+            string? posterExtension = null;
 
             if (dto.Poster != null && dto.Poster.Length > 0)
             {
-                var allowedExtensions = new[]
-                {
-                    ".jpg",
-                    ".jpeg",
-                    ".png",
-                    ".webp"
-                };
-
-                var extension = Path.GetExtension(
+                posterExtension = Path.GetExtension(
                     dto.Poster.FileName).ToLowerInvariant();
 
-                if (!allowedExtensions.Contains(extension))
+                if (!allowedExtensions.Contains(posterExtension))
                 {
-                    return BadRequest(
-                        "Only JPG, JPEG, PNG and WEBP posters are allowed.");
+                    return BadRequest(new
+                    {
+                        message = "Only JPG, JPEG, PNG, and WEBP posters are allowed."
+                    });
                 }
 
-                await using var posterStream =
-                    dto.Poster.OpenReadStream();
+                posterStream = dto.Poster.OpenReadStream();
+            }
 
-                posterUrl = await _posterStorageService.SavePosterAsync(
-                    posterStream,
-                    extension,
+            try
+            {
+                var command = new UpdateMovieCommand
+                {
+                    Id = id,
+                    Title = dto.Title,
+                    DirectorName = dto.DirectorName,
+                    ReleaseYear = dto.ReleaseYear,
+                    Genre = dto.Genre,
+                    Description = dto.Description,
+                    PosterStream = posterStream,
+                    PosterExtension = posterExtension
+                };
+
+                var isUpdated = await _sender.Send(
+                    command,
                     cancellationToken);
+
+                if (!isUpdated)
+                {
+                    return NotFound(new
+                    {
+                        message = $"Movie with ID {id} was not found."
+                    });
+                }
+
+                return NoContent();
             }
-
-            var command = new UpdateMovieCommand
+            finally
             {
-                Id = id,
-                Title = dto.Title,
-                DirectorName = dto.DirectorName,
-                ReleaseYear = dto.ReleaseYear,
-                Genre = dto.Genre,
-                Description = dto.Description,
-                PosterUrl = posterUrl
-            };
-
-            var isUpdated = await _sender.Send(
-                command,
-                cancellationToken);
-
-            if (!isUpdated)
-            {
-                return NotFound(
-                    $"Movie with ID {id} was not found.");
+                if (posterStream != null)
+                {
+                    await posterStream.DisposeAsync();
+                }
             }
-
-            return NoContent();
         }
 
         #endregion
 
+
         #region Remove Movie
 
         [HttpDelete("{id:int}")]
-        public async Task<IActionResult> DeleteMovie(
-            int id,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> DeleteMovie(int id,CancellationToken cancellationToken)
         {
             var command = new DeleteCommand
             {

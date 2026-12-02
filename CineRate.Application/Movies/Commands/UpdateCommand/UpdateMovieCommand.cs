@@ -1,8 +1,10 @@
-﻿using MediatR;
+﻿
+using MediatR;
+using System.IO;
 
 namespace CineRate.Application.Movies.Commands.UpdateMovie
 {
-    public class UpdateMovieCommand:IRequest<bool>
+    public class UpdateMovieCommand : IRequest<bool>
     {
         #region Properties
 
@@ -11,14 +13,16 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
         public string Title { get; set; } = string.Empty;
 
         public string DirectorName { get; set; } = string.Empty;
-        
+
         public int ReleaseYear { get; set; }
 
         public string Genre { get; set; } = string.Empty;
 
         public string Description { get; set; } = string.Empty;
 
-        public string? PosterUrl { get; set; }
+        public Stream? PosterStream { get; set; }
+
+        public string? PosterExtension { get; set; }
 
         #endregion
     }

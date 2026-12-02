@@ -1,4 +1,5 @@
-﻿using CineRate.Application.Common.DTOs;
+﻿using CineRate.API.Helpers;
+using CineRate.Application.Common.DTOs;
 using CineRate.Application.Common.Interfaces;
 using CineRate.Application.Movies.Commands.CreateMovie;
 using CineRate.Application.Movies.Commands.DeleteMovie;
@@ -43,65 +44,39 @@ namespace CineRate.API.Controllers
             [FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
         {
-            var allowedExtensions = new[]
+            await using var posterUpload =
+                PosterUploadHelper.Prepare(dto.Poster);
+
+            if (!posterUpload.IsValid)
             {
-        ".jpg",
-        ".jpeg",
-        ".png",
-        ".webp"
-    };
-
-            Stream? posterStream = null;
-            string? posterExtension = null;
-
-            if (dto.Poster != null && dto.Poster.Length > 0)
-            {
-                posterExtension = Path.GetExtension(
-                    dto.Poster.FileName).ToLowerInvariant();
-
-                if (!allowedExtensions.Contains(posterExtension))
+                return BadRequest(new
                 {
-                    return BadRequest(new
-                    {
-                        message = "Only JPG, JPEG, PNG, and WEBP poster images are allowed."
-                    });
-                }
-
-                posterStream = dto.Poster.OpenReadStream();
+                    message = posterUpload.ErrorMessage
+                });
             }
 
-            try
+            var command = new CreateMovieCommand
             {
-                var command = new CreateMovieCommand
-                {
-                    Title = dto.Title,
-                    DirectorName = dto.DirectorName,
-                    ReleaseYear = dto.ReleaseYear,
-                    Genre = dto.Genre,
-                    Description = dto.Description,
-                    PosterStream = posterStream,
-                    PosterExtension = posterExtension
-                };
+                Title = dto.Title,
+                DirectorName = dto.DirectorName,
+                ReleaseYear = dto.ReleaseYear,
+                Genre = dto.Genre,
+                Description = dto.Description,
+                PosterStream = posterUpload.PosterStream,
+                PosterExtension = posterUpload.PosterExtension
+            };
 
-                var movieId = await _sender.Send(
-                    command,
-                    cancellationToken);
+            var movieId = await _sender.Send(
+                command,
+                cancellationToken);
 
-                return Created(
-                    $"/api/movies/{movieId}",
-                    new
-                    {
-                        id = movieId,
-                        message = "Movie created successfully."
-                    });
-            }
-            finally
-            {
-                if (posterStream != null)
+            return Created(
+                $"/api/movies/{movieId}",
+                new
                 {
-                    await posterStream.DisposeAsync();
-                }
-            }
+                    id = movieId,
+                    message = "Movie created successfully."
+                });
         }
 
         #endregion
@@ -162,68 +137,42 @@ namespace CineRate.API.Controllers
             [FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
         {
-            var allowedExtensions = new[]
+            await using var posterUpload =
+                PosterUploadHelper.Prepare(dto.Poster);
+
+            if (!posterUpload.IsValid)
             {
-        ".jpg",
-        ".jpeg",
-        ".png",
-        ".webp"
-    };
-
-            Stream? posterStream = null;
-            string? posterExtension = null;
-
-            if (dto.Poster != null && dto.Poster.Length > 0)
-            {
-                posterExtension = Path.GetExtension(
-                    dto.Poster.FileName).ToLowerInvariant();
-
-                if (!allowedExtensions.Contains(posterExtension))
+                return BadRequest(new
                 {
-                    return BadRequest(new
-                    {
-                        message = "Only JPG, JPEG, PNG, and WEBP posters are allowed."
-                    });
-                }
-
-                posterStream = dto.Poster.OpenReadStream();
+                    message = posterUpload.ErrorMessage
+                });
             }
 
-            try
+            var command = new UpdateMovieCommand
             {
-                var command = new UpdateMovieCommand
-                {
-                    Id = id,
-                    Title = dto.Title,
-                    DirectorName = dto.DirectorName,
-                    ReleaseYear = dto.ReleaseYear,
-                    Genre = dto.Genre,
-                    Description = dto.Description,
-                    PosterStream = posterStream,
-                    PosterExtension = posterExtension
-                };
+                Id = id,
+                Title = dto.Title,
+                DirectorName = dto.DirectorName,
+                ReleaseYear = dto.ReleaseYear,
+                Genre = dto.Genre,
+                Description = dto.Description,
+                PosterStream = posterUpload.PosterStream,
+                PosterExtension = posterUpload.PosterExtension
+            };
 
-                var isUpdated = await _sender.Send(
-                    command,
-                    cancellationToken);
+            var isUpdated = await _sender.Send(
+                command,
+                cancellationToken);
 
-                if (!isUpdated)
-                {
-                    return NotFound(new
-                    {
-                        message = $"Movie with ID {id} was not found."
-                    });
-                }
-
-                return NoContent();
-            }
-            finally
+            if (!isUpdated)
             {
-                if (posterStream != null)
+                return NotFound(new
                 {
-                    await posterStream.DisposeAsync();
-                }
+                    message = $"Movie with ID {id} was not found."
+                });
             }
+
+            return NoContent();
         }
 
         #endregion

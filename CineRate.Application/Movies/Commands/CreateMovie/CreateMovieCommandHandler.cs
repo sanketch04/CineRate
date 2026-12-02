@@ -12,14 +12,14 @@ using MediatR;
 
 namespace CineRate.Application.Movies.Commands.CreateMovie
 {
-    public class CreateMovieCommandHandler
-        : IRequestHandler<CreateMovieCommand, int>
+    public class CreateMovieCommandHandler : IRequestHandler<CreateMovieCommand, int>
     {
         #region Fields
 
         private readonly IMovieRepository _movieRepository;
         private readonly ITmdbMovieService _tmdbMovieService;
         private readonly IPosterStorageService _posterStorageService;
+        private readonly ICacheService _cacheService;
 
         #endregion
 
@@ -28,36 +28,33 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
         public CreateMovieCommandHandler(
             ITmdbMovieService tmdbMovieService,
             IMovieRepository movieRepository,
-            IPosterStorageService posterStorageService)
+            IPosterStorageService posterStorageService,
+            ICacheService cacheService)
         {
             _tmdbMovieService = tmdbMovieService;
             _movieRepository = movieRepository;
             _posterStorageService = posterStorageService;
+            _cacheService = cacheService;
         }
 
         #endregion
 
         #region Handle
 
-        public async Task<int> Handle(
-            CreateMovieCommand command,
-            CancellationToken cancellationToken)
+        public async Task<int> Handle(CreateMovieCommand command,CancellationToken cancellationToken)
         {
-            // Step 1: Search TMDB by title and release year.
-            var tmdbMovies =
-                await _tmdbMovieService.SearchMoviesAsync(
-                    command.Title,
-                    command.ReleaseYear,
-                    cancellationToken);
 
-            // Step 2: Match exact title and year.
+            var tmdbMovies = await _tmdbMovieService.SearchMoviesAsync(
+                            command.Title,
+                            command.ReleaseYear,
+                            cancellationToken);
+
             var matchedMovie = tmdbMovies.FirstOrDefault(movie =>
                 IsSameTitle(movie.Title, command.Title)
                 &&
                 GetReleaseYear(movie.ReleaseDate)
                     == command.ReleaseYear);
 
-            // Step 3: Try original title.
             if (matchedMovie == null)
             {
                 matchedMovie = tmdbMovies.FirstOrDefault(movie =>
@@ -67,7 +64,6 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                         == command.ReleaseYear);
             }
 
-            // Step 4: Use unique year match as fallback.
             if (matchedMovie == null)
             {
                 var yearMatches = tmdbMovies
@@ -82,7 +78,6 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                 }
             }
 
-            // Step 5: Require a TMDB match.
             if (matchedMovie == null)
             {
                 throw new InvalidOperationException(
@@ -90,22 +85,19 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                     $"'{command.Title}' ({command.ReleaseYear}).");
             }
 
-            // Step 6: Save poster through the service.
             string? posterUrl = null;
 
             if (command.PosterStream != null
                 && !string.IsNullOrWhiteSpace(command.PosterExtension))
             {
-                posterUrl =
-                    await _posterStorageService.SavePosterAsync(
-                        command.PosterStream,
-                        command.PosterExtension,
-                        cancellationToken);
+                posterUrl = await _posterStorageService.SavePosterAsync(
+                            command.PosterStream,
+                            command.PosterExtension,
+                            cancellationToken);
             }
 
             try
             {
-                // Step 7: Create CineRate movie.
                 var movie = new Movie
                 {
                     Title = command.Title,
@@ -118,10 +110,13 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                     CreatedAtUtc = DateTime.UtcNow
                 };
 
-                var createdMovie =
-                    await _movieRepository.AddAsync(
-                        movie,
-                        cancellationToken);
+                var createdMovie = await _movieRepository.AddAsync(
+                                    movie,
+                                    cancellationToken);
+
+                await _cacheService.RemoveAsync(
+                                    "movies:all",
+                                    cancellationToken);
 
                 return createdMovie.Id;
             }

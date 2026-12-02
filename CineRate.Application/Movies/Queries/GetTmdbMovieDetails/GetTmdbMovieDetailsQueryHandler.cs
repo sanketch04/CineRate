@@ -14,6 +14,7 @@ namespace CineRate.Application.Movies.Queries.GetTmdbMovieDetails
 
         private readonly IMovieRepository _movieRepository;
         private readonly ITmdbMovieService _tmdbMovieService;
+        private readonly ICacheService _cacheService;
 
         #endregion
 
@@ -21,21 +22,41 @@ namespace CineRate.Application.Movies.Queries.GetTmdbMovieDetails
 
         public GetTmdbMovieDetailsQueryHandler(
             IMovieRepository movieRepository,
-            ITmdbMovieService tmdbMovieService)
+            ITmdbMovieService tmdbMovieService,
+            ICacheService cacheService)
         {
             _movieRepository = movieRepository;
             _tmdbMovieService = tmdbMovieService;
+            _cacheService = cacheService;
         }
 
         #endregion
 
         #region Handle
 
-        public async Task<TmdbMovieDetailsResponseDto?> Handle(
-            GetTmdbMovieDetailsQuery query,
+        public async Task<TmdbMovieDetailsResponseDto?> Handle(GetTmdbMovieDetailsQuery query,
             CancellationToken cancellationToken)
         {
-            // Step 1: Get CineRate movie from database.
+            #region Cache Key
+
+            var cacheKey = $"tmdb:movie:{query.CineRateMovieId}:reviews:page:{query.ReviewPage}";
+
+            #endregion
+
+            #region Check Cache
+
+            var cachedResponse = await _cacheService
+                .GetAsync<TmdbMovieDetailsResponseDto>(
+                    cacheKey,
+                    cancellationToken);
+
+            if (cachedResponse != null)
+            {
+                return cachedResponse;
+            }
+
+            #endregion
+
             var movie = await _movieRepository.GetByIdAsync(query.CineRateMovieId,cancellationToken);
 
             if (movie == null)
@@ -43,30 +64,23 @@ namespace CineRate.Application.Movies.Queries.GetTmdbMovieDetails
                 return null;
             }
 
-            // Step 2: Check stored TMDB ID.
-            if (!movie.TmdbMovieId.HasValue
-                || movie.TmdbMovieId.Value <= 0)
+            if (!movie.TmdbMovieId.HasValue|| movie.TmdbMovieId.Value <= 0)
             {
-                throw new InvalidOperationException(
-                    $"Movie '{movie.Title}' does not have a TMDB ID.");
+                throw new InvalidOperationException( $"Movie '{movie.Title}' does not have a TMDB ID.");
             }
 
             int tmdbMovieId = movie.TmdbMovieId.Value;
 
-            // Step 3: Get TMDB movie details.
             var tmdbDetails =
                 await _tmdbMovieService.GetMovieDetailsAsync(
                     tmdbMovieId,
                     cancellationToken);
 
-            // Step 4: Get TMDB reviews.
-            var tmdbReviews =
-                await _tmdbMovieService.GetMovieReviewsAsync(
-                    tmdbMovieId,
-                    query.ReviewPage,
-                    cancellationToken);
+            var tmdbReviews = await _tmdbMovieService.GetMovieReviewsAsync(
+                            tmdbMovieId,
+                            query.ReviewPage,
+                            cancellationToken);
 
-            // Step 5: Map TMDB data to CineRate response.
             var response = new TmdbMovieDetailsResponseDto
             {
                 CineRateMovieId = movie.Id,
@@ -91,6 +105,16 @@ namespace CineRate.Application.Movies.Queries.GetTmdbMovieDetails
                 TotalReviewPages = tmdbReviews.TotalPages,
                 TotalReviews = tmdbReviews.TotalResults
             };
+
+            #region Save To Cache
+
+            await _cacheService.SetAsync(
+                cacheKey,
+                response,
+                TimeSpan.FromMinutes(15),
+                cancellationToken);
+
+            #endregion
 
             return response;
         }

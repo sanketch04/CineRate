@@ -10,6 +10,7 @@ namespace CineRate.Application.Movies.Commands.DeleteMovie
 
         private readonly IMovieRepository _movieRepository;
         private readonly IPosterStorageService _posterStorageService;
+        private readonly ICacheService _cacheService;
 
         #endregion
 
@@ -17,19 +18,19 @@ namespace CineRate.Application.Movies.Commands.DeleteMovie
 
         public DeleteMovieCommandHandler(
             IMovieRepository movieRepository,
-            IPosterStorageService posterStorageService)
+            IPosterStorageService posterStorageService,
+            ICacheService cacheService)
         {
             _movieRepository = movieRepository;
             _posterStorageService = posterStorageService;
+            _cacheService = cacheService;
         }
 
         #endregion
 
         #region Handle
 
-        public async Task<int> Handle(
-            DeleteCommand command,
-            CancellationToken cancellationToken)
+        public async Task<int> Handle(DeleteCommand command,CancellationToken cancellationToken)
         {
             var movie = await _movieRepository.GetByIdAsync(
                 command.Id,
@@ -50,6 +51,15 @@ namespace CineRate.Application.Movies.Commands.DeleteMovie
             {
                 await _posterStorageService.DeletePosterAsync(
                     movie.PosterUrl,
+                    cancellationToken);
+
+
+                await _cacheService.RemoveAsync(
+                    $"movie:{command.Id}",
+                    cancellationToken);
+
+                await _cacheService.RemoveAsync(
+                    "movies:all",
                     cancellationToken);
             }
 

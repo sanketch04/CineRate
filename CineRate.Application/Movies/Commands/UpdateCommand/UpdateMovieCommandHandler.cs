@@ -4,13 +4,13 @@ using MediatR;
 
 namespace CineRate.Application.Movies.Commands.UpdateMovie
 {
-    public class UpdateMovieCommandHandler
-        : IRequestHandler<UpdateMovieCommand, bool>
+    public class UpdateMovieCommandHandler : IRequestHandler<UpdateMovieCommand, bool>
     {
         #region Fields
 
         private readonly IMovieRepository _movieRepository;
         private readonly IPosterStorageService _posterStorageService;
+        private readonly ICacheService _cacheService;
 
         #endregion
 
@@ -18,24 +18,23 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
 
         public UpdateMovieCommandHandler(
             IMovieRepository movieRepository,
-            IPosterStorageService posterStorageService)
+            IPosterStorageService posterStorageService,
+            ICacheService cacheService)
         {
             _movieRepository = movieRepository;
             _posterStorageService = posterStorageService;
+            _cacheService = cacheService;
         }
 
         #endregion
 
         #region Handle
 
-        public async Task<bool> Handle(
-            UpdateMovieCommand command,
-            CancellationToken cancellationToken)
+        public async Task<bool> Handle(UpdateMovieCommand command,CancellationToken cancellationToken)
         {
-            var existingMovie =
-                await _movieRepository.GetByIdAsync(
-                    command.Id,
-                    cancellationToken);
+            var existingMovie =await _movieRepository.GetByIdAsync(
+                                command.Id,
+                                cancellationToken);
 
             if (existingMovie == null)
             {
@@ -45,20 +44,17 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
             var oldPosterUrl = existingMovie.PosterUrl;
             string? newPosterUrl = null;
 
-            // Step 1: Save new poster if one was uploaded.
             if (command.PosterStream != null
                 && !string.IsNullOrWhiteSpace(command.PosterExtension))
             {
-                newPosterUrl =
-                    await _posterStorageService.SavePosterAsync(
-                        command.PosterStream,
-                        command.PosterExtension,
-                        cancellationToken);
+                newPosterUrl = await _posterStorageService.SavePosterAsync(
+                                    command.PosterStream,
+                                    command.PosterExtension,
+                                    cancellationToken);
             }
 
             try
             {
-                // Step 2: Update movie details.
                 existingMovie.Title = command.Title;
                 existingMovie.DirectorName = command.DirectorName;
                 existingMovie.ReleaseYear = command.ReleaseYear;
@@ -73,12 +69,19 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
                 existingMovie.UpdatedAtUtc = DateTime.UtcNow;
 
                 await _movieRepository.UpdateAsync(
-                    existingMovie,
+                     existingMovie,
+                     cancellationToken);
+
+                await _cacheService.RemoveAsync(
+                    $"movie:{command.Id}",
+                    cancellationToken);
+
+                await _cacheService.RemoveAsync(
+                    "movies:all",
                     cancellationToken);
             }
             catch
             {
-                // Step 3: Remove new poster if database update fails.
                 if (!string.IsNullOrWhiteSpace(newPosterUrl))
                 {
                     await _posterStorageService.DeletePosterAsync(
@@ -89,7 +92,6 @@ namespace CineRate.Application.Movies.Commands.UpdateMovie
                 throw;
             }
 
-            // Step 4: Delete old poster only after DB update succeeds.
             if (!string.IsNullOrWhiteSpace(newPosterUrl)
                 && !string.IsNullOrWhiteSpace(oldPosterUrl))
             {

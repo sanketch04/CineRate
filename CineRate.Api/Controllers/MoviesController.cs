@@ -27,25 +27,21 @@ namespace CineRate.API.Controllers
 
         #region Ctor
 
-        public MoviesController(
-            ISender sender)
+        public MoviesController(ISender sender)
         {
             _sender = sender;
         }
 
         #endregion
 
-
         #region Create Movie
 
         [HttpPost]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> CreateMovie(
-            [FromForm] CreateMovieDto dto,
+        public async Task<IActionResult> CreateMovie([FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
         {
-            await using var posterUpload =
-                PosterUploadHelper.Prepare(dto.Poster);
+            await using var posterUpload = PosterUploadHelper.Prepare(dto.Poster);
 
             if (!posterUpload.IsValid)
             {
@@ -70,8 +66,7 @@ namespace CineRate.API.Controllers
                 command,
                 cancellationToken);
 
-            return Created(
-                $"/api/movies/{movieId}",
+            return Created($"/api/movies/{movieId}",
                 new
                 {
                     id = movieId,
@@ -85,11 +80,11 @@ namespace CineRate.API.Controllers
         #region Get Movie By Id
 
         [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetMovieById(int id,CancellationToken cancellationToken)
+        public async Task<IActionResult> GetMovieById(int id, CancellationToken cancellationToken)
         {
             var query = new GetMovieByIdQuery(id);
 
-            var movie = await _sender.Send(query,cancellationToken);
+            var movie = await _sender.Send(query, cancellationToken);
 
             if (movie == null)
             {
@@ -111,7 +106,7 @@ namespace CineRate.API.Controllers
         {
             var query = new GetAllMoviesQuery();
 
-            var movies = await _sender.Send(query,cancellationToken);
+            var movies = await _sender.Send(query, cancellationToken);
 
             if (movies == null || movies.Count == 0)
             {
@@ -181,7 +176,7 @@ namespace CineRate.API.Controllers
         #region Remove Movie
 
         [HttpDelete("{id:int}")]
-        public async Task<IActionResult> DeleteMovie(int id,CancellationToken cancellationToken)
+        public async Task<IActionResult> DeleteMovie(int id, CancellationToken cancellationToken)
         {
             var command = new DeleteCommand
             {
@@ -203,6 +198,8 @@ namespace CineRate.API.Controllers
 
 
         #region Get TMDB Movie Details And Reviews
+
+        //<summary> tmdb movie details and reviews </summary>
 
         [HttpGet("{id:int}/tmdb")]
         public async Task<IActionResult> GetTmdbMovieDetails(

@@ -1,9 +1,10 @@
 ﻿
 using MediatR;
+using System.IO;
 
 namespace CineRate.Application.Movies.Commands.CreateMovie
 {
-    public class CreateMovieCommand:IRequest<int>
+    public class CreateMovieCommand : IRequest<int>
     {
         #region Properties
 
@@ -17,10 +18,9 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
 
         public string Description { get; set; } = string.Empty;
 
-        public string? PosterUrl { get; set; }
+        public Stream? PosterStream { get; set; }
 
-        //TMDB URL--Live 
-        public int? TmdbMovieId { get; set; }
+        public string? PosterExtension { get; set; }
 
         #endregion
     }

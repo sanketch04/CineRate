@@ -127,9 +127,7 @@ namespace CineRate.API.Controllers
 
         [HttpPut("{id:int}")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UpdateMovie(
-            int id,
-            [FromForm] CreateMovieDto dto,
+        public async Task<IActionResult> UpdateMovie(int id,[FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
         {
             await using var posterUpload =
@@ -155,9 +153,7 @@ namespace CineRate.API.Controllers
                 PosterExtension = posterUpload.PosterExtension
             };
 
-            var isUpdated = await _sender.Send(
-                command,
-                cancellationToken);
+            var isUpdated = await _sender.Send(command,cancellationToken);
 
             if (!isUpdated)
             {
@@ -183,9 +179,7 @@ namespace CineRate.API.Controllers
                 Id = id
             };
 
-            var deletedMovieId = await _sender.Send(
-                command,
-                cancellationToken);
+            var deletedMovieId = await _sender.Send(command,cancellationToken);
 
             if (deletedMovieId == 0)
             {
@@ -199,7 +193,7 @@ namespace CineRate.API.Controllers
 
         #region Get TMDB Movie Details And Reviews
 
-        //<summary> tmdb movie details and reviews </summary>
+        //<summary> TMDB movie details and reviews </summary>
 
         [HttpGet("{id:int}/tmdb")]
         public async Task<IActionResult> GetTmdbMovieDetails(

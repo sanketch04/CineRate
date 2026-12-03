@@ -9,7 +9,11 @@ using CineRate.Infrastructure.Persistence;
 using CineRate.Infrastructure.Repositories;
 using CineRate.Infrastructure.Services;
 using MediatR;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,8 +23,36 @@ builder.Services.AddControllers();
 
 builder.Services.AddOpenApi();
 
+//swagger
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT token."
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 
 #region Dependency Injection
 
@@ -30,23 +62,28 @@ builder.Services.AddDbContext<CineRateDbContext>(options =>
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 
 #region MediatR
-
 builder.Services.AddMediatR(cfg =>
 {
-    cfg.RegisterServicesFromAssembly(
-        typeof(DeleteCommand).Assembly);
+    cfg.RegisterServicesFromAssemblyContaining<DeleteCommand>();
 });
 
 #endregion
 //TMDB service
-builder.Services.Configure<TmdbOptions>(
-    builder.Configuration.GetSection(
-        TmdbOptions.SectionName));
+builder.Services.Configure<TmdbOptions>(builder.Configuration.GetSection(TmdbOptions.SectionName));
 
-builder.Services.AddHttpClient<
-    ITmdbMovieService,
-    TmdbMovieService>();
+builder.Services.AddHttpClient<ITmdbMovieService, TmdbMovieService>();
 
+//redis-cache
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = "localhost:6379";
+    options.InstanceName = "CineRate:";
+});
+
+builder.Services.AddScoped<ICacheService, RedisCacheService>();
+
+//movie Review service
+builder.Services.AddScoped<IMovieReviewRepository,MovieReviewRepository>();
 
 #region Poster Storage
 
@@ -63,6 +100,64 @@ builder.Services.AddScoped<IPosterStorageService>(serviceProvider =>
     return new PosterStorageService(posterFolderPath);
 });
 
+#region JWT Configuration
+
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+
+var jwtSettings = builder.Configuration
+    .GetSection(JwtOptions.SectionName)
+    .Get<JwtOptions>()
+    ?? throw new InvalidOperationException(
+        "JWT configuration is missing.");
+
+if (string.IsNullOrWhiteSpace(jwtSettings.SecretKey) ||
+    Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
+{
+    throw new InvalidOperationException(
+        "JWT SecretKey must contain at least 32 bytes.");
+}
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme =
+        JwtBearerDefaults.AuthenticationScheme;
+
+    options.DefaultChallengeScheme =
+        JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+
+        ValidIssuer = jwtSettings.Issuer,
+        ValidAudience = jwtSettings.Audience,
+
+        IssuerSigningKey = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
+
+        ClockSkew = TimeSpan.FromSeconds(30)
+    };
+});
+
+builder.Services.AddAuthorization();
+
+#endregion
+
+#region Authentication Services
+
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+builder.Services.AddScoped<IPasswordService, PasswordService>();
+
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+#endregion
+
 #endregion
 
 #endregion
@@ -76,7 +171,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+#region Moddleware
+
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
@@ -85,3 +184,5 @@ app.UseStaticFiles();
 app.MapControllers();
 
 app.Run();
+
+#endregion

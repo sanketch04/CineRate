@@ -17,13 +17,13 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+#region Service Configuration
 
+// Add services to the container.
 builder.Services.AddControllers();
 
+// API Documentation - OpenAPI/Swagger
 builder.Services.AddOpenApi();
-
-//swagger
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -54,26 +54,38 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+#endregion
+
 #region Dependency Injection
+
+#region Database & Repositories
 
 builder.Services.AddDbContext<CineRateDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddScoped<IMovieReviewRepository, MovieReviewRepository>();
+
+#endregion
 
 #region MediatR
+
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssemblyContaining<DeleteCommand>();
 });
 
 #endregion
-//TMDB service
-builder.Services.Configure<TmdbOptions>(builder.Configuration.GetSection(TmdbOptions.SectionName));
 
+#region External Services (TMDB)
+
+builder.Services.Configure<TmdbOptions>(builder.Configuration.GetSection(TmdbOptions.SectionName));
 builder.Services.AddHttpClient<ITmdbMovieService, TmdbMovieService>();
 
-//redis-cache
+#endregion
+
+#region Caching (Redis)
+
 builder.Services.AddStackExchangeRedisCache(options =>
 {
     options.Configuration = "localhost:6379";
@@ -82,8 +94,7 @@ builder.Services.AddStackExchangeRedisCache(options =>
 
 builder.Services.AddScoped<ICacheService, RedisCacheService>();
 
-//movie Review service
-builder.Services.AddScoped<IMovieReviewRepository,MovieReviewRepository>();
+#endregion
 
 #region Poster Storage
 
@@ -99,6 +110,8 @@ builder.Services.AddScoped<IPosterStorageService>(serviceProvider =>
 
     return new PosterStorageService(posterFolderPath);
 });
+
+#endregion
 
 #region JWT Configuration
 
@@ -151,18 +164,16 @@ builder.Services.AddAuthorization();
 #region Authentication Services
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-
 builder.Services.AddScoped<IPasswordService, PasswordService>();
-
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
 #endregion
 
 #endregion
 
-#endregion
-
 var app = builder.Build();
+
+#region Middleware Pipeline
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -171,12 +182,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-#region Moddleware
-
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
-
 app.UseAuthorization();
 
 app.UseStaticFiles();

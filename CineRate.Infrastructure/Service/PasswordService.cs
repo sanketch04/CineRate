@@ -23,9 +23,7 @@ namespace CineRate.Infrastructure.Services
 
         #region Hash Password
 
-        public string HashPassword(
-            ApplicationUser user,
-            string password)
+        public string HashPassword(ApplicationUser user,string password)
         {
             return _passwordHasher.HashPassword(user, password);
         }

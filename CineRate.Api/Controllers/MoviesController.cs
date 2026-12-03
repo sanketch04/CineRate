@@ -62,9 +62,7 @@ namespace CineRate.API.Controllers
                 PosterExtension = posterUpload.PosterExtension
             };
 
-            var movieId = await _sender.Send(
-                command,
-                cancellationToken);
+            var movieId = await _sender.Send(command,cancellationToken);
 
             return Created($"/api/movies/{movieId}",
                 new

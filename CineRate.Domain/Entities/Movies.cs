@@ -19,6 +19,12 @@ namespace CineRate.Domain.Entities
 
         public int? TmdbMovieId { get; set; }
 
+        #region Navigation Properties
+
+        public ICollection<MovieReview> Reviews { get; set; }= new List<MovieReview>();
+
+        #endregion
+
 
         #endregion
     }

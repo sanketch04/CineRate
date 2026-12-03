@@ -3,8 +3,7 @@ using MediatR;
 
 namespace CineRate.Application.Movies.Commands.UpdateMovieReview
 {
-    public class UpdateMovieReviewCommandHandler
-        : IRequestHandler<UpdateMovieReviewCommand, bool>
+    public class UpdateMovieReviewCommandHandler : IRequestHandler<UpdateMovieReviewCommand, bool>
     {
         #region Fields
 

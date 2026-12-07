@@ -1,7 +1,7 @@
 ﻿
 using System;
 using System.Linq;
-using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,12 +12,14 @@ using MediatR;
 
 namespace CineRate.Application.Movies.Commands.CreateMovie
 {
-    public class CreateMovieCommandHandler: IRequestHandler<CreateMovieCommand, int>
+    public class CreateMovieCommandHandler : IRequestHandler<CreateMovieCommand, int>
     {
         #region Fields
 
         private readonly IMovieRepository _movieRepository;
         private readonly ITmdbMovieService _tmdbMovieService;
+        private readonly IPosterStorageService _posterStorageService;
+        private readonly ICacheService _cacheService;
 
         #endregion
 
@@ -25,10 +27,14 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
 
         public CreateMovieCommandHandler(
             ITmdbMovieService tmdbMovieService,
-            IMovieRepository movieRepository)
+            IMovieRepository movieRepository,
+            IPosterStorageService posterStorageService,
+            ICacheService cacheService)
         {
             _tmdbMovieService = tmdbMovieService;
             _movieRepository = movieRepository;
+            _posterStorageService = posterStorageService;
+            _cacheService = cacheService;
         }
 
         #endregion
@@ -37,20 +43,18 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
 
         public async Task<int> Handle(CreateMovieCommand command,CancellationToken cancellationToken)
         {
-            // Step 1: Search TMDB by title and release year.
-            var tmdbMovies =await _tmdbMovieService.SearchMoviesAsync(
-                    command.Title,
-                    command.ReleaseYear,
-                    cancellationToken);
 
-            // Step 2: Try exact title and year matching.
+            var tmdbMovies = await _tmdbMovieService.SearchMoviesAsync(
+                            command.Title,
+                            command.ReleaseYear,
+                            cancellationToken);
+
             var matchedMovie = tmdbMovies.FirstOrDefault(movie =>
                 IsSameTitle(movie.Title, command.Title)
                 &&
                 GetReleaseYear(movie.ReleaseDate)
                     == command.ReleaseYear);
 
-            // Step 3: Try original title if available.
             if (matchedMovie == null)
             {
                 matchedMovie = tmdbMovies.FirstOrDefault(movie =>
@@ -60,7 +64,6 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                         == command.ReleaseYear);
             }
 
-            // Step 4: Fallback to a unique movie from that year.
             if (matchedMovie == null)
             {
                 var yearMatches = tmdbMovies
@@ -75,36 +78,60 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                 }
             }
 
-            // Step 5: Do not create a movie without a TMDB match.
             if (matchedMovie == null)
             {
                 throw new InvalidOperationException(
                     $"TMDB movie match not found for " +
-                    $"'{command.Title}' ({command.ReleaseYear}). " +
-                    "Please check the movie title and release year.");
+                    $"'{command.Title}' ({command.ReleaseYear}).");
             }
 
-            int tmdbMovieId = matchedMovie.Id;
+            string? posterUrl = null;
 
-            // Step 6: Create CineRate movie.
-            var movie = new Movie
+            if (command.PosterStream != null
+                && !string.IsNullOrWhiteSpace(command.PosterExtension))
             {
-                Title = command.Title,
-                DirectorName = command.DirectorName,
-                ReleaseYear = command.ReleaseYear,
-                Genre = command.Genre,
-                Description = command.Description,
-                PosterUrl = command.PosterUrl,
-                TmdbMovieId = tmdbMovieId,
-                CreatedAtUtc = DateTime.UtcNow
-            };
+                posterUrl = await _posterStorageService.SavePosterAsync(
+                            command.PosterStream,
+                            command.PosterExtension,
+                            cancellationToken);
+            }
 
-            var createdMovie =
-                await _movieRepository.AddAsync(
-                    movie,
-                    cancellationToken);
+            try
+            {
+                var movie = new Movie
+                {
+                    Title = command.Title,
+                    DirectorName = command.DirectorName,
+                    ReleaseYear = command.ReleaseYear,
+                    Genre = command.Genre,
+                    Description = command.Description,
+                    PosterUrl = posterUrl,
+                    TmdbMovieId = matchedMovie.Id,
+                    CreatedAtUtc = DateTime.UtcNow
+                };
 
-            return createdMovie.Id;
+                var createdMovie = await _movieRepository.AddAsync(
+                                    movie,
+                                    cancellationToken);
+
+                await _cacheService.RemoveAsync(
+                                    "movies:all",
+                                    cancellationToken);
+
+                return createdMovie.Id;
+            }
+            catch
+            {
+                // Step 8: Clean up poster if database save fails.
+                if (!string.IsNullOrWhiteSpace(posterUrl))
+                {
+                    await _posterStorageService.DeletePosterAsync(
+                        posterUrl,
+                        CancellationToken.None);
+                }
+
+                throw;
+            }
         }
 
         #endregion

@@ -114,24 +114,18 @@ namespace CineRate.Infrastructure.Services
         {
             if (tmdbMovieId <= 0)
             {
-                throw new ArgumentException(
-                    "TMDB movie ID must be greater than zero.",
-                    nameof(tmdbMovieId));
+                throw new ArgumentException("TMDB movie ID must be greater than zero.",nameof(tmdbMovieId));
             }
 
-            string requestUrl =
-                $"movie/{tmdbMovieId}?language=en-US";
+            string requestUrl = $"movie/{tmdbMovieId}?language=en-US";
 
-            using HttpResponseMessage response =
-                await _httpClient.GetAsync(
-                    requestUrl,
-                    cancellationToken);
+            using HttpResponseMessage response = await _httpClient.GetAsync(
+                                                requestUrl,
+                                                cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
-                string errorResponse =
-                    await response.Content.ReadAsStringAsync(
-                        cancellationToken);
+                string errorResponse = await response.Content.ReadAsStringAsync( cancellationToken);
 
                 throw new HttpRequestException(
                     $"TMDB movie details request failed. " +

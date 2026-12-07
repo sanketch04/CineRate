@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.37906.3 d17.14
+VisualStudioVersion = 17.14.37906.3
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CineRate.Application", "CineRate.Application\CineRate.Application.csproj", "{A8897189-F1FB-45DB-8106-9724F380EE8D}"
 EndProject
@@ -10,6 +10,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CineRate.Domain", "CineRate.Domain\CineRate.Domain.csproj", "{365BFDE9-A40F-4ADD-9055-D183884CAD20}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CineRate.Infrastructure", "CineRate.Infrastructure\CineRate.Infrastructure.csproj", "{D31F330D-BAF3-498F-9A3F-4379895EBE1C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CineRate.Client", "CineRate.Client", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

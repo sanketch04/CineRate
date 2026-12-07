@@ -1,0 +1,47 @@
+<header class="header">
+  <div class="header-container">
+
+    <!-- CineRate Logo -->
+    <a routerLink="/home" class="brand">
+      <img
+        src="/assets/cineRateLogo.png"
+        alt="CineRate Logo"
+        class="brand-logo"
+      />
+    </a>
+
+    <!-- Navigation -->
+    <nav class="navigation">
+      <a
+        routerLink="/home"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }">
+        Home
+      </a>
+
+      <a href="#movies">Movies</a>
+      <a href="#top-rated">Top Rated</a>
+    </nav>
+
+    <!-- Search and Authentication -->
+    <div class="header-actions">
+
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input
+          type="text"
+          placeholder="Search movies..."
+          aria-label="Search movies"
+        />
+      </div>
+
+      <a routerLink="/login" class="login-link">Login</a>
+
+      <a routerLink="/register" class="register-button">
+        Sign Up
+      </a>
+
+    </div>
+
+  </div>
+</header>

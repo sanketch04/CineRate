@@ -1,0 +1,61 @@
+@use "tailwindcss";
+/* You can add global styles to this file, and also import other style files */
+/* =========================================
+   CINERATE - GLOBAL DESIGN SYSTEM
+========================================= */
+
+@theme {
+  /* Background colors */
+  --color-cine-bg: #09090b;
+  --color-cine-surface: #18181b;
+  --color-cine-card: #202024;
+  --color-cine-border: #303036;
+
+  /* Brand colors */
+  --color-cine-primary: #e5b94c;
+  --color-cine-primary-hover: #f2ca68;
+
+  /* Text colors */
+  --color-cine-text: #f4f4f5;
+  --color-cine-muted: #a1a1aa;
+
+  /* Status colors */
+  --color-cine-success: #22c55e;
+  --color-cine-danger: #ef4444;
+
+  /* Typography */
+  --font-cine: "Inter", sans-serif;
+}
+
+/* =========================================
+   GLOBAL BASE STYLES
+========================================= */
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-cine-bg);
+    color: var(--color-cine-text);
+    font-family: var(--font-cine);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}

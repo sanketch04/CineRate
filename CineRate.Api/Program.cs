@@ -67,6 +67,21 @@ builder.Services.AddScoped<IPosterStorageService>(serviceProvider =>
 
 #endregion
 
+#region CORS Configuration
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngular", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+#endregion
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -78,6 +93,14 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+<<<<<<< Updated upstream
+=======
+
+// CORS
+app.UseCors("AllowAngular");
+
+app.UseAuthentication();
+>>>>>>> Stashed changes
 app.UseAuthorization();
 
 app.UseStaticFiles();

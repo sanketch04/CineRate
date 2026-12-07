@@ -23,7 +23,7 @@ namespace CineRate.Infrastructure.Services
 
         #region Hash Password
 
-        public string HashPassword(ApplicationUser user,string password)
+        public string HashPassword(ApplicationUser user, string password)
         {
             return _passwordHasher.HashPassword(user, password);
         }
@@ -32,7 +32,7 @@ namespace CineRate.Infrastructure.Services
 
         #region Verify Password
 
-        public bool VerifyPassword(ApplicationUser user,string passwordHash, string password)
+        public bool VerifyPassword(ApplicationUser user, string passwordHash, string password)
         {
             var result = _passwordHasher.VerifyHashedPassword(
                 user,

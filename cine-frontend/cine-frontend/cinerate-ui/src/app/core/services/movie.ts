@@ -1,3 +1,4 @@
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -10,18 +11,39 @@ import { API_CONSTANTS } from '../constants/api.constants';
 })
 export class MovieService {
 
-  private http = inject(HttpClient);
+  #http = inject(HttpClient);
 
-getAllMovies(): Observable<Movie[]> {
-  return this.http.get<Movie[]>(
-    `${API_CONSTANTS.BASE_URL}${API_CONSTANTS.MOVIES}`
-  );
-  
-}
+  #moviesUrl = `${API_CONSTANTS.BASE_URL}${API_CONSTANTS.MOVIES}`;
 
-getMovieById(movieId: number): Observable<Movie> {
-  return this.http.get<Movie>(
-    `${API_CONSTANTS.BASE_URL}${API_CONSTANTS.MOVIES}/${movieId}`
-  );
-}
+  // Get all movies
+  getAllMovies(): Observable<Movie[]> {
+    return this.#http.get<Movie[]>(this.#moviesUrl);
+  }
+
+  // Get movie by ID
+  getMovieById(movieId: number): Observable<Movie> {
+    return this.#http.get<Movie>(
+      `${this.#moviesUrl}/${movieId}`
+    );
+  }
+
+  // Create movie
+  createMovie(formData: FormData): Observable<unknown> {
+    return this.#http.post<unknown>(
+      this.#moviesUrl,
+      formData
+    );
+  }
+
+  // Update movie
+  updateMovie(
+    movieId: number,
+    formData: FormData
+  ): Observable<unknown> {
+    return this.#http.put<unknown>(
+      `${this.#moviesUrl}/${movieId}`,
+      formData
+    );
+  }
+
 }

@@ -199,7 +199,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-
 // CORS
 app.UseCors("AllowAngular");
 

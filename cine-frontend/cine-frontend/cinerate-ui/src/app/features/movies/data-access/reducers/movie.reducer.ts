@@ -7,29 +7,33 @@ import { MovieState } from '../movie.state';
 import { MovieActions } from '../actions/movie.actions';
 
 export const movieAdapter = createEntityAdapter<Movie>({
-  selectId: (movie) => movie.id,
+  selectId: movie => movie.id,
   sortComparer: (a, b) => a.title.localeCompare(b.title)
 });
 
 export const initialMovieState: MovieState =
   movieAdapter.getInitialState({
+
     loading: false,
     error: null,
+
+    saving: false,
+    saveError: null,
+
     selectedMovieId: null
+
   });
 
 export const movieReducer = createReducer<MovieState>(
-
   initialMovieState,
 
   // Load all movies
-  on(MovieActions.loadMovies, (state) => ({
+  on(MovieActions.loadMovies, state => ({
     ...state,
     loading: true,
     error: null
   })),
 
-  // Load movies successfully
   on(MovieActions.loadMoviesSuccess, (state, { movies }) =>
     movieAdapter.setAll(movies, {
       ...state,
@@ -38,22 +42,20 @@ export const movieReducer = createReducer<MovieState>(
     })
   ),
 
-  // Load movies failed
   on(MovieActions.loadMoviesFailure, (state, { error }) => ({
     ...state,
     loading: false,
     error
   })),
 
-  // Start loading movie details
-    on(MovieActions.loadMovieDetails, (state) => ({
-      ...state,
-      loading: true,
-      error: null,
-      selectedMovieId: null
-    })),
+  // Load movie details
+  on(MovieActions.loadMovieDetails, state => ({
+    ...state,
+    loading: true,
+    error: null,
+    selectedMovieId: null
+  })),
 
-  // Load one movie successfully
   on(MovieActions.loadMovieDetailsSuccess, (state, { movie }) =>
     movieAdapter.upsertOne(movie, {
       ...state,
@@ -63,11 +65,48 @@ export const movieReducer = createReducer<MovieState>(
     })
   ),
 
-  // Load movie details failed
   on(MovieActions.loadMovieDetailsFailure, (state, { error }) => ({
     ...state,
     loading: false,
     error
+  })),
+
+  // Create movie
+  on(MovieActions.createMovie, state => ({
+    ...state,
+    saving: true,
+    saveError: null
+  })),
+
+  on(MovieActions.createMovieSuccess, state => ({
+    ...state,
+    saving: false,
+    saveError: null
+  })),
+
+  on(MovieActions.createMovieFailure, (state, { error }) => ({
+    ...state,
+    saving: false,
+    saveError: error
+  })),
+
+  // Update movie
+  on(MovieActions.updateMovie, state => ({
+    ...state,
+    saving: true,
+    saveError: null
+  })),
+
+  on(MovieActions.updateMovieSuccess, state => ({
+    ...state,
+    saving: false,
+    saveError: null
+  })),
+
+  on(MovieActions.updateMovieFailure, (state, { error }) => ({
+    ...state,
+    saving: false,
+    saveError: error
   })),
 
   // Select movie
@@ -76,10 +115,9 @@ export const movieReducer = createReducer<MovieState>(
     selectedMovieId: movieId
   })),
 
-  // Clear selected movie
-  on(MovieActions.clearSelectedMovie, (state) => ({
+  // Clear selection
+  on(MovieActions.clearSelectedMovie, state => ({
     ...state,
     selectedMovieId: null
   }))
-
 );

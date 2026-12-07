@@ -114,15 +114,12 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                                     movie,
                                     cancellationToken);
 
-                await _cacheService.RemoveAsync(
-                                    "movies:all",
-                                    cancellationToken);
+                await _cacheService.RemoveAsync("movies:all",cancellationToken);
 
                 return createdMovie.Id;
             }
             catch
             {
-                // Step 8: Clean up poster if database save fails.
                 if (!string.IsNullOrWhiteSpace(posterUrl))
                 {
                     await _posterStorageService.DeletePosterAsync(

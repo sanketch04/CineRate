@@ -18,8 +18,7 @@
 
         #region Navigation Properties
 
-        public ICollection<MovieReview> MovieReviews { get; set; }
-            = new List<MovieReview>();
+        public ICollection<MovieReview> MovieReviews { get; set; } = new List<MovieReview>();
 
         #endregion
     }

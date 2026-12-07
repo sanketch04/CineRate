@@ -30,9 +30,7 @@ namespace CineRate.Infrastructure.Services
 
         #region Generate Token
 
-        public string GenerateToken(
-            ApplicationUser user,
-            out DateTime expiresAtUtc)
+        public string GenerateToken(ApplicationUser user, out DateTime expiresAtUtc)
         {
             var secretKey = Encoding.UTF8.GetBytes(
                 _jwtOptions.SecretKey);
@@ -47,7 +45,7 @@ namespace CineRate.Infrastructure.Services
             {
                 new Claim(
                     ClaimTypes.NameIdentifier,
-                    user.Id.ToString()),
+                        user.Id.ToString()),
 
                 new Claim(
                     ClaimTypes.Name,

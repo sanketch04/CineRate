@@ -107,17 +107,13 @@ namespace CineRate.Application.Movies.Commands.AddMovieReview
 
             #region Invalidate Cache
 
-            await _cacheService.RemoveAsync(
-                $"reviews:movie:{request.MovieId}",
-                cancellationToken);
+            await _cacheService.RemoveAsync($"reviews:movie:{request.MovieId}",cancellationToken);
 
             #endregion
 
             #region Get Saved Review
 
-            var savedReview = await _reviewRepository.GetByIdAsync(
-                review.Id,
-                cancellationToken);
+            var savedReview = await _reviewRepository.GetByIdAsync(review.Id,cancellationToken);
 
             #endregion
 

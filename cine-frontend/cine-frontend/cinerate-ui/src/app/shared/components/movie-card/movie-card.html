@@ -1,0 +1,27 @@
+<article
+  class="movie-card cursor-pointer"
+  [routerLink]="['/movies', movie.id]"
+>
+  <div class="poster-container">
+    <img
+      [src]="posterImageUrl"
+      [alt]="movie.title + ' poster'"
+      class="movie-poster"
+    />
+
+    <span class="release-year">
+      {{ movie.releaseYear }}
+    </span>
+  </div>
+
+  <div class="movie-info">
+    <h3>{{ movie.title }}</h3>
+
+    <p class="genre">{{ movie.genre }}</p>
+
+    <p class="director">
+      Directed by {{ movie.directorName }}
+    </p>
+  </div>
+
+</article>

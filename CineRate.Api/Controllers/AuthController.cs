@@ -50,8 +50,7 @@ namespace CineRate.API.Controllers
         #region Login
 
         [HttpPost("login")]
-        public async Task<IActionResult> Login(
-            [FromBody] LoginRequestDto dto,
+        public async Task<IActionResult> Login( [FromBody] LoginRequestDto dto,
             CancellationToken cancellationToken)
         {
             var result = await _sender.Send(

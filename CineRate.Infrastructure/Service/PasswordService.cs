@@ -32,10 +32,7 @@ namespace CineRate.Infrastructure.Services
 
         #region Verify Password
 
-        public bool VerifyPassword(
-            ApplicationUser user,
-            string passwordHash,
-            string password)
+        public bool VerifyPassword(ApplicationUser user,string passwordHash, string password)
         {
             var result = _passwordHasher.VerifyHashedPassword(
                 user,

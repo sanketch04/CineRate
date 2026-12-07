@@ -6,9 +6,7 @@ namespace CineRate.Application.Common.Interfaces
     {
         #region Generate Token
 
-        string GenerateToken(
-            ApplicationUser user,
-            out DateTime expiresAtUtc);
+        string GenerateToken(ApplicationUser user,out DateTime expiresAtUtc);
 
         #endregion
     }

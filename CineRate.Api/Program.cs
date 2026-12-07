@@ -171,6 +171,21 @@ builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
 #endregion
 
+#region CORS Configuration
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngular", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+#endregion
+
 var app = builder.Build();
 
 #region Middleware Pipeline
@@ -183,6 +198,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+
+// CORS
+app.UseCors("AllowAngular");
 
 app.UseAuthentication();
 app.UseAuthorization();

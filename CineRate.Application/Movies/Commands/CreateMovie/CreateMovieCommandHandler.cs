@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Linq;
 using System.IO;
 using System.Threading;
@@ -60,8 +59,7 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                 matchedMovie = tmdbMovies.FirstOrDefault(movie =>
                     IsSameTitle(movie.OriginalTitle, command.Title)
                     &&
-                    GetReleaseYear(movie.ReleaseDate)
-                        == command.ReleaseYear);
+                    GetReleaseYear(movie.ReleaseDate) == command.ReleaseYear);
             }
 
             if (matchedMovie == null)
@@ -110,9 +108,7 @@ namespace CineRate.Application.Movies.Commands.CreateMovie
                     CreatedAtUtc = DateTime.UtcNow
                 };
 
-                var createdMovie = await _movieRepository.AddAsync(
-                                    movie,
-                                    cancellationToken);
+                var createdMovie = await _movieRepository.AddAsync(movie,cancellationToken);
 
                 await _cacheService.RemoveAsync("movies:all",cancellationToken);
 

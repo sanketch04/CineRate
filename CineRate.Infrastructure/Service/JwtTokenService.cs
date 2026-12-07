@@ -60,8 +60,7 @@ namespace CineRate.Infrastructure.Services
                     user.DisplayName)
             };
 
-            expiresAtUtc = DateTime.UtcNow.AddMinutes(
-                _jwtOptions.ExpiryMinutes);
+            expiresAtUtc = DateTime.UtcNow.AddMinutes(_jwtOptions.ExpiryMinutes);
 
             var token = new JwtSecurityToken(
                 issuer: _jwtOptions.Issuer,

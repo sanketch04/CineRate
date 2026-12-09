@@ -1,0 +1,86 @@
+.movies-section {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 50px 30px;
+}
+
+.section-heading {
+  margin-bottom: 28px;
+
+  h2 {
+    font-size: 30px;
+    color: white;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: #999;
+  }
+}
+
+.movies-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 25px;
+}
+
+@media (max-width: 1000px) {
+  .movies-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .movies-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+// Loading state
+.loading-message {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+
+  p {
+    color: #777;
+    font-size: 16px;
+    font-weight: 500;
+  }
+}
+
+// Error state
+.error-message {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+  padding: 20px;
+  text-align: center;
+
+  p {
+    color: #dc3545;
+    font-size: 16px;
+    font-weight: 500;
+  }
+}
+
+// Empty state
+.empty-message {
+  text-align: center;
+  padding: 60px 20px;
+  min-height: 200px;
+
+  h3 {
+    color: #222;
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+
+  p {
+    color: #777;
+    font-size: 15px;
+  }
+}

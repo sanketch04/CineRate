@@ -1,0 +1,56 @@
+<section class="min-h-screen bg-slate-950 flex items-center justify-center">
+  <div class="text-center">
+    <h1 class="text-5xl font-bold text-white">
+      CineRate
+    </h1>
+
+    <p class="mt-4 text-lg text-gray-400">
+      Discover Movies. Share Reviews. Rate Cinema.
+    </p>
+  </div>
+</section>
+
+<section class="movies-section" id="movies">
+
+  <div class="section-heading">
+    <h2>Explore Movies</h2>
+    <p>Discover movies worth watching.</p>
+  </div>
+
+  <!-- Loading -->
+  @if (loading$ | async) {
+    <div class="loading-message">
+      <p>Loading movies...</p>
+    </div>
+  }
+
+  <!-- Error -->
+  @else if (error$ | async; as error) {
+    <div class="error-message">
+      <p>{{ error }}</p>
+    </div>
+  }
+
+  <!-- Movies -->
+  @else {
+    @let movies = (movies$ | async) ?? [];
+
+    @if (movies.length > 0) {
+      <div class="movies-grid">
+
+        @for (movie of movies; track movie.id) {
+          <app-movie-card [movie]="movie" />
+        }
+
+      </div>
+    }
+
+    <!-- Empty state -->
+    @else {
+      <div class="empty-message">
+        <h3>No Movies Available</h3>
+        <p>There are currently no movies to display.</p>
+      </div>
+    }
+  }
+</section>

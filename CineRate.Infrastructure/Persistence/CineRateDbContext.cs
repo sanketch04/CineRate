@@ -1,4 +1,5 @@
-﻿using CineRate.Domain.Entities;
+﻿
+using CineRate.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CineRate.Infrastructure.Persistence
@@ -7,7 +8,8 @@ namespace CineRate.Infrastructure.Persistence
     {
         #region Ctor
 
-        public CineRateDbContext(DbContextOptions<CineRateDbContext> options) : base(options)
+        public CineRateDbContext(
+            DbContextOptions<CineRateDbContext> options) : base(options)
         {
         }
 
@@ -21,14 +23,53 @@ namespace CineRate.Infrastructure.Persistence
 
         public DbSet<ApplicationUser> ApplicationUsers { get; set; }
 
-        #endregion
+        public DbSet<Role> Roles { get; set; }
 
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
+
+        #endregion
 
         #region OnModelCreating
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            #region Role Configuration
+
+            modelBuilder.Entity<Role>(entity =>
+            {
+                entity.ToTable("Roles");
+
+                entity.HasKey(role => role.Id);
+
+                entity.Property(role => role.Name)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.HasIndex(role => role.Name)
+                    .IsUnique();
+
+                entity.HasMany(role => role.Users)
+                    .WithOne(user => user.Role)
+                    .HasForeignKey(user => user.RoleId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Role>().HasData(
+                new Role
+                {
+                    Id = 1,
+                    Name = "Admin"
+                },
+                new Role
+                {
+                    Id = 2,
+                    Name = "User"
+                }
+            );
+
+            #endregion
 
             #region ApplicationUser Configuration
 
@@ -110,12 +151,53 @@ namespace CineRate.Infrastructure.Persistence
                     review.MovieId,
                     review.UserId
                 })
-                    .IsUnique();
+                .IsUnique();
 
                 #endregion
             });
 
             #endregion
+
+
+            #region RefreshToken Configuration
+
+            modelBuilder.Entity<RefreshToken>(entity =>
+            {
+                entity.ToTable("RefreshTokens");
+
+                entity.HasKey(token => token.Id);
+
+                entity.Property(token => token.TokenHash)
+                    .IsRequired()
+                    .HasMaxLength(64);
+
+                entity.Property(token => token.ExpiresAtUtc)
+                    .IsRequired();
+
+                entity.Property(token => token.RevokedAtUtc);
+
+                entity.Property(token => token.ReplacedByTokenHash)
+                    .HasMaxLength(64);
+
+                #region Token Hash Index
+
+                entity.HasIndex(token => token.TokenHash)
+                    .IsUnique();
+
+                #endregion
+
+                #region User Relationship
+
+                entity.HasOne(token => token.User)
+                    .WithMany(user => user.RefreshTokens)
+                    .HasForeignKey(token => token.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                #endregion
+            });
+
+            #endregion
+
         }
 
         #endregion

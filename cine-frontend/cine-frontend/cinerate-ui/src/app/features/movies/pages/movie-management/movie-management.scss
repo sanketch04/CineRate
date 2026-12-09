@@ -1,0 +1,19 @@
+
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+input,
+textarea {
+  color: var(--color-cine-text);
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+}
+
+input[type='file']::file-selector-button {
+  cursor: pointer;
+}

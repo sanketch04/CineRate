@@ -3,8 +3,7 @@ using MediatR;
 
 namespace CineRate.Application.Movies.Queries.GetMovieReviews
 {
-    public class GetMovieReviewsQuery
-        : IRequest<MovieReviewListResponseDto>
+    public class GetMovieReviewsQuery : IRequest<MovieReviewListResponseDto>
     {
         #region Properties
 

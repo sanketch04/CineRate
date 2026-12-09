@@ -1,58 +1,67 @@
+
+using System.Security.Claims;
+using System.Text;
+
 using CineRate.Application.Common.Interfaces;
-using CineRate.Application.Movies.Commands.CreateMovie;
 using CineRate.Application.Movies.Commands.DeleteMovie;
-using CineRate.Application.Movies.Commands.UpdateMovie;
-using CineRate.Application.Movies.Queries.GetAllMovies;
-using CineRate.Application.Movies.Queries.GetMovieById;
+
 using CineRate.Infrastructure.Configuration;
 using CineRate.Infrastructure.Persistence;
 using CineRate.Infrastructure.Repositories;
 using CineRate.Infrastructure.Services;
+
 using MediatR;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 #region Service Configuration
 
-// Add services to the container.
-builder.Services.AddControllers();
+#region Controllers & Antiforgery
 
-// API Documentation - OpenAPI/Swagger
+builder.Services.AddControllersWithViews(options =>
+{
+    // Validate CSRF tokens for unsafe HTTP methods.
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+// Configure antiforgery cookie.
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+
+    options.Cookie.Name = "CineRate.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.Path = "/";
+});
+
+#endregion
+
+#region API Documentation
+
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
 {
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    options.AddSecurityDefinition("CsrfToken", new OpenApiSecurityScheme
     {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
+        Name = "X-CSRF-TOKEN",
+        Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Header,
-        Description = "Enter your JWT token."
-    });
-
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
+        Description = "Antiforgery request token obtained from GET /api/Auth/csrf."
     });
 });
+
+#endregion
 
 #endregion
 
@@ -61,10 +70,13 @@ builder.Services.AddSwaggerGen(options =>
 #region Database & Repositories
 
 builder.Services.AddDbContext<CineRateDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddScoped<IMovieReviewRepository, MovieReviewRepository>();
+
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 #endregion
 
@@ -79,7 +91,9 @@ builder.Services.AddMediatR(cfg =>
 
 #region External Services (TMDB)
 
-builder.Services.Configure<TmdbOptions>(builder.Configuration.GetSection(TmdbOptions.SectionName));
+builder.Services.Configure<TmdbOptions>(
+    builder.Configuration.GetSection(TmdbOptions.SectionName));
+
 builder.Services.AddHttpClient<ITmdbMovieService, TmdbMovieService>();
 
 #endregion
@@ -104,7 +118,9 @@ builder.Services.AddScoped<IPosterStorageService>(serviceProvider =>
         .GetRequiredService<IWebHostEnvironment>();
 
     var posterFolderPath = Path.Combine(
-        environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"),
+        environment.WebRootPath ?? Path.Combine(
+            environment.ContentRootPath,
+            "wwwroot"),
         "uploads",
         "posters");
 
@@ -113,9 +129,22 @@ builder.Services.AddScoped<IPosterStorageService>(serviceProvider =>
 
 #endregion
 
+#region Authentication Services
+
+builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+
+#endregion
+
+#endregion
+
 #region JWT Configuration
 
-builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.Configure<JwtOptions>(
+    builder.Configuration.GetSection(JwtOptions.SectionName));
 
 var jwtSettings = builder.Configuration
     .GetSection(JwtOptions.SectionName)
@@ -153,7 +182,20 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
 
+        RoleClaimType = ClaimTypes.Role,
+
         ClockSkew = TimeSpan.FromSeconds(30)
+    };
+
+    // Read JWT from the HttpOnly access-token cookie.
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            context.Token = context.Request.Cookies["accessToken"];
+
+            return Task.CompletedTask;
+        }
     };
 });
 
@@ -161,13 +203,19 @@ builder.Services.AddAuthorization();
 
 #endregion
 
-#region Authentication Services
+#region CORS Configuration
 
-builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IPasswordService, PasswordService>();
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-
-#endregion
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngular", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
 
 #endregion
 
@@ -175,16 +223,20 @@ var app = builder.Build();
 
 #region Middleware Pipeline
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
-app.UseHttpsRedirection();
+app.UseCors("AllowAngular");
 
 app.UseAuthentication();
+
 app.UseAuthorization();
 
 app.UseStaticFiles();

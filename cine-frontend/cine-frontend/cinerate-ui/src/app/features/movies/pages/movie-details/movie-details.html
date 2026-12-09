@@ -1,0 +1,220 @@
+
+<section class="min-h-screen bg-cine-bg px-4 py-10 text-cine-text md:px-8">
+
+  <!-- Loading State -->
+  @if (loading$ | async) {
+
+    <div class="flex min-h-96 items-center justify-center">
+      <p class="text-cine-muted">Loading movie details...</p>
+    </div>
+
+  }
+
+  <!-- Error State -->
+ @else if (error$ | async; as error) {
+
+  <div
+    class="mx-auto max-w-3xl rounded-2xl border border-red-500/30 bg-red-500/10 p-8 text-center"
+    role="alert"
+  >
+    <div class="mb-4 flex justify-center">
+      <div class="flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10">
+        <span class="text-3xl text-red-400">!</span>
+      </div>
+    </div>
+
+    <h2 class="mb-2 text-xl font-bold text-cine-text">
+      Unable to load movie information
+    </h2>
+
+    <p class="text-cine-muted">
+      {{ error }}
+    </p>
+
+    <p class="mt-4 text-sm text-cine-muted">
+      Please try again in a few moments.
+    </p>
+  </div>
+
+}
+
+  <!-- Movie Details -->
+  @else {
+
+    @if (movieDetails$ | async; as movie) {
+
+      <div class="mx-auto max-w-6xl">
+
+        <!-- Movie Backdrop -->
+        @if (movie.backdropPath) {
+
+          <div class="mb-8 overflow-hidden rounded-2xl">
+
+            <img
+              [src]="getTmdbBackdropUrl(movie.backdropPath)"
+              [alt]="movie.title + ' backdrop'"
+              class="h-64 w-full object-cover md:h-96"
+            />
+
+          </div>
+
+        }
+
+        <!-- Movie Information -->
+        <div class="grid gap-8 md:grid-cols-[280px_1fr]">
+
+          <!-- Movie Poster -->
+          <div>
+
+            @if (movie.posterPath) {
+
+              <img
+                [src]="getTmdbPosterUrl(movie.posterPath)"
+                [alt]="movie.title + ' poster'"
+                class="w-full rounded-2xl border border-cine-border object-cover shadow-2xl"
+              />
+
+            } @else {
+
+              <div class="flex aspect-[2/3] items-center justify-center rounded-2xl border border-cine-border bg-cine-card text-cine-muted">
+                No poster available
+              </div>
+
+            }
+
+          </div>
+
+          <!-- Movie Information -->
+          <div class="flex flex-col justify-center">
+
+            <p class="mb-3 text-sm font-semibold uppercase tracking-widest text-cine-primary">
+              Explore Movie
+            </p>
+
+            <h1 class="text-4xl font-bold md:text-5xl">
+              {{ movie.title }}
+            </h1>
+
+            <!-- Release Year and Runtime -->
+            <div class="mt-5 flex flex-wrap gap-3 text-sm text-cine-muted">
+
+              @if (movie.releaseDate) {
+
+                <span>
+                  {{ movie.releaseDate | date:'yyyy' }}
+                </span>
+
+              }
+
+              @if (movie.runtime) {
+
+                <span>•</span>
+
+                <span>
+                  {{ movie.runtime }} minutes
+                </span>
+
+              }
+
+            </div>
+
+            <!-- Genres -->
+            @if (movie.genres.length > 0) {
+
+              <div class="mt-5 flex flex-wrap gap-2">
+
+                @for (genre of movie.genres; track genre) {
+
+                  <span class="rounded-full border border-cine-border px-3 py-1 text-sm text-cine-muted">
+                    {{ genre }}
+                  </span>
+
+                }
+
+              </div>
+
+            }
+
+            <!-- Movie Overview -->
+            <div class="mt-8">
+
+              <h2 class="mb-3 text-xl font-semibold">
+                Overview
+              </h2>
+
+              <p class="max-w-3xl leading-8 text-cine-muted">
+                {{ movie.overview || 'No overview available.' }}
+              </p>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Unified CineRate Reviews -->
+        <section class="mt-14">
+
+          <app-review-list
+            [movieId]="movie.cineRateMovieId"
+            [tmdbReviews]="movie.reviews"
+            [tmdbVoteAverage]="movie.voteAverage"
+            [tmdbVoteCount]="movie.voteCount"
+            [tmdbReviewCount]="movie.totalReviews"
+          />
+
+          <!-- TMDB Review Data Pagination -->
+          @if (movie.totalReviewPages > 1) {
+
+            <div class="mt-8 flex items-center justify-between">
+
+              <button
+                type="button"
+                (click)="previousPage(movie.cineRateMovieId, movie.reviewPage)"
+                [disabled]="movie.reviewPage <= 1"
+                class="rounded-lg border border-cine-border px-4 py-2 text-cine-text transition hover:bg-cine-card disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              <span class="text-sm text-cine-muted">
+                Page {{ movie.reviewPage }} of {{ movie.totalReviewPages }}
+              </span>
+
+              <button
+                type="button"
+                (click)="nextPage(
+                  movie.cineRateMovieId,
+                  movie.reviewPage,
+                  movie.totalReviewPages
+                )"
+                [disabled]="movie.reviewPage >= movie.totalReviewPages"
+                class="rounded-lg border border-cine-border px-4 py-2 text-cine-text transition hover:bg-cine-card disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+
+            </div>
+
+          }
+
+        </section>
+
+      </div>
+
+    }
+
+    <!-- Movie Not Found -->
+    @else {
+
+      <div class="flex min-h-96 items-center justify-center">
+        <p class="text-cine-muted">
+          Movie details not found.
+        </p>
+      </div>
+
+    }
+
+  }
+
+</section>

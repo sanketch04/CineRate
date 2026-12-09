@@ -1,0 +1,370 @@
+
+<section class="min-h-screen bg-cine-bg px-4 py-10 text-cine-text md:px-8">
+
+  <div class="mx-auto max-w-7xl">
+
+    <!-- Header -->
+    <div class="mb-10 flex flex-wrap items-center justify-between gap-4">
+
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-widest text-cine-primary">
+          Administration
+        </p>
+
+        <h1 class="mt-2 text-3xl font-bold md:text-4xl">
+          Movie Management
+        </h1>
+
+        <p class="mt-2 text-cine-muted">
+          Manage your CineRate movie catalogue.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="resetForm()"
+        class="rounded-lg bg-cine-primary px-5 py-3 font-semibold text-black transition hover:bg-cine-primary-hover"
+      >
+        + Add New Movie
+      </button>
+
+    </div>
+
+    <!-- Success -->
+    @if (successMessage) {
+      <div class="mb-6 rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400">
+        {{ successMessage }}
+      </div>
+    }
+
+    <!-- Form -->
+    <div class="mb-12 rounded-2xl border border-cine-border bg-cine-surface p-5 md:p-8">
+
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold">
+          {{ selectedMovie ? 'Update Movie' : 'Add New Movie' }}
+        </h2>
+
+        <p class="mt-1 text-sm text-cine-muted">
+          Enter the movie information below.
+        </p>
+      </div>
+
+      <form
+        [formGroup]="movieForm"
+        (ngSubmit)="submitMovie()"
+        class="grid gap-6 md:grid-cols-2"
+      >
+
+        <!-- Title -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">
+            Movie Title *
+          </label>
+
+          <input
+            type="text"
+            formControlName="title"
+            placeholder="Enter movie title"
+            class="w-full rounded-lg border border-cine-border bg-cine-bg px-4 py-3 outline-none focus:border-cine-primary"
+          />
+
+          @if (
+            movieForm.controls.title.touched &&
+            movieForm.controls.title.invalid
+          ) {
+            <p class="mt-1 text-sm text-red-400">
+              Movie title is required.
+            </p>
+          }
+        </div>
+
+        <!-- Director -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">
+            Director Name *
+          </label>
+
+          <input
+            type="text"
+            formControlName="directorName"
+            placeholder="Enter director name"
+            class="w-full rounded-lg border border-cine-border bg-cine-bg px-4 py-3 outline-none focus:border-cine-primary"
+          />
+
+          @if (
+            movieForm.controls.directorName.touched &&
+            movieForm.controls.directorName.invalid
+          ) {
+            <p class="mt-1 text-sm text-red-400">
+              Director name is required.
+            </p>
+          }
+        </div>
+
+        <!-- Release Year -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">
+            Release Year *
+          </label>
+
+          <input
+            type="number"
+            formControlName="releaseYear"
+            class="w-full rounded-lg border border-cine-border bg-cine-bg px-4 py-3 outline-none focus:border-cine-primary"
+          />
+
+          @if (
+            movieForm.controls.releaseYear.touched &&
+            movieForm.controls.releaseYear.invalid
+          ) {
+            <p class="mt-1 text-sm text-red-400">
+              Enter a valid release year.
+            </p>
+          }
+        </div>
+
+        <!-- Genre -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">
+            Genre *
+          </label>
+
+          <input
+            type="text"
+            formControlName="genre"
+            placeholder="Action, Drama, Sci-Fi"
+            class="w-full rounded-lg border border-cine-border bg-cine-bg px-4 py-3 outline-none focus:border-cine-primary"
+          />
+
+          @if (
+            movieForm.controls.genre.touched &&
+            movieForm.controls.genre.invalid
+          ) {
+            <p class="mt-1 text-sm text-red-400">
+              Genre is required.
+            </p>
+          }
+        </div>
+
+        <!-- Description -->
+        <div class="md:col-span-2">
+          <label class="mb-2 block text-sm font-medium">
+            Description *
+          </label>
+
+          <textarea
+            rows="5"
+            formControlName="description"
+            placeholder="Enter movie description"
+            class="w-full resize-y rounded-lg border border-cine-border bg-cine-bg px-4 py-3 outline-none focus:border-cine-primary"
+          ></textarea>
+
+          @if (
+            movieForm.controls.description.touched &&
+            movieForm.controls.description.invalid
+          ) {
+            <p class="mt-1 text-sm text-red-400">
+              Description is required.
+            </p>
+          }
+        </div>
+
+        <!-- Poster -->
+        <div class="md:col-span-2">
+
+          <label class="mb-2 block text-sm font-medium">
+            Movie Poster *
+          </label>
+
+          <input
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp"
+            (change)="onPosterSelected($event)"
+            class="block w-full rounded-lg border border-cine-border bg-cine-bg p-3 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-cine-primary file:px-4 file:py-2 file:font-semibold file:text-black"
+          />
+
+          <p class="mt-2 text-xs text-cine-muted">
+            Supported formats: JPG, JPEG, PNG, WEBP. Maximum size: 5 MB.
+          </p>
+
+          @if (posterPreview) {
+            <div class="mt-5">
+              <p class="mb-3 text-sm font-medium">
+                Poster Preview
+              </p>
+
+              <img
+                [src]="posterPreview"
+                alt="Movie poster preview"
+                class="h-64 w-44 rounded-xl border border-cine-border object-cover"
+              />
+            </div>
+          }
+
+          @if (movieForm.errors?.['posterRequired']) {
+            <p class="mt-2 text-sm text-red-400">
+              Please select a movie poster.
+            </p>
+          }
+
+          @if (
+            movieForm.errors?.['invalidPoster'] ||
+            movieForm.errors?.['posterTooLarge']
+          ) {
+            <p class="mt-2 text-sm text-red-400">
+              Invalid poster. Check the file type and size.
+            </p>
+          }
+
+          @if (selectedMovie && !selectedPoster) {
+            <p class="mt-2 text-xs text-cine-muted">
+              Leave this field empty to keep the existing poster, if supported by the backend.
+            </p>
+          }
+
+        </div>
+
+        <!-- API Error -->
+        @if (saveError$ | async; as saveError) {
+          <div class="md:col-span-2 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">
+            {{ saveError }}
+          </div>
+        }
+
+        <!-- Buttons -->
+        <div class="flex flex-wrap gap-3 md:col-span-2">
+
+          <button
+            type="submit"
+            [disabled]="(saving$ | async) === true"
+            class="rounded-lg bg-cine-primary px-6 py-3 font-semibold text-black transition hover:bg-cine-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            @if (saving$ | async) {
+              Saving...
+            } @else {
+              {{ selectedMovie ? 'Update Movie' : 'Create Movie' }}
+            }
+          </button>
+
+          <button
+            type="button"
+            (click)="resetForm()"
+            class="rounded-lg border border-cine-border px-6 py-3 font-semibold transition hover:bg-cine-card"
+          >
+            Clear
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+    <!-- Movie List -->
+    <div>
+
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold">
+          Existing Movies
+        </h2>
+
+        <p class="mt-1 text-sm text-cine-muted">
+          Manage your current movie catalogue.
+        </p>
+      </div>
+
+      @if (loading$ | async) {
+
+        <p class="py-12 text-center text-cine-muted">
+          Loading movies...
+        </p>
+
+      } @else if (error$ | async; as error) {
+
+        <div class="rounded-lg border border-red-500/30 bg-red-500/10 p-5 text-red-400">
+          {{ error }}
+        </div>
+
+      } @else {
+
+        @let movies = (movies$ | async) ?? [];
+
+        @if (movies.length > 0) {
+
+          <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+
+            @for (movie of movies; track movie.id) {
+
+              <article class="overflow-hidden rounded-xl border border-cine-border bg-cine-surface">
+
+                <img
+                  [src]="getPosterUrl(movie.posterUrl)"
+                  [alt]="movie.title + ' poster'"
+                  class="h-72 w-full object-cover"
+                />
+
+                <div class="p-4">
+
+                  <h3 class="truncate text-lg font-bold">
+                    {{ movie.title }}
+                  </h3>
+
+                  <p class="mt-1 text-sm text-cine-muted">
+                    {{ movie.releaseYear }} · {{ movie.genre }}
+                  </p>
+
+                  <p class="mt-2 truncate text-sm text-cine-muted">
+                    Directed by {{ movie.directorName }}
+                  </p>
+
+                  <div class="mt-4 flex gap-2">
+
+                    <button
+                      type="button"
+                      (click)="editMovie(movie)"
+                      class="flex-1 rounded-lg border border-cine-primary px-3 py-2 text-sm font-semibold text-cine-primary transition hover:bg-cine-primary hover:text-black"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="deleteMovie(movie)"
+                      [disabled]="(saving$ | async) === true"
+                      class="flex-1 rounded-lg border border-red-500/50 px-3 py-2 text-sm font-semibold text-red-400 transition hover:bg-red-500 hover:text-white disabled:opacity-50"
+                    >
+                      Delete
+                    </button>
+
+                  </div>
+
+                </div>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <div class="rounded-xl border border-cine-border bg-cine-surface p-12 text-center">
+            <h3 class="text-xl font-semibold">
+              No Movies Found
+            </h3>
+
+            <p class="mt-2 text-cine-muted">
+              Add your first movie to get started.
+            </p>
+          </div>
+
+        }
+
+      }
+
+    </div>
+
+  </div>
+
+</section>

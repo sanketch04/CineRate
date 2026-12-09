@@ -1,4 +1,5 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 
@@ -34,6 +35,12 @@ namespace CineRate.Infrastructure.Services
             ApplicationUser user,
             out DateTime expiresAtUtc)
         {
+            if (user.Role == null)
+            {
+                throw new InvalidOperationException(
+                    "User role is not loaded.");
+            }
+
             var secretKey = Encoding.UTF8.GetBytes(
                 _jwtOptions.SecretKey);
 
@@ -59,7 +66,11 @@ namespace CineRate.Infrastructure.Services
 
                 new Claim(
                     "DisplayName",
-                    user.DisplayName)
+                    user.DisplayName),
+
+                new Claim(
+                    ClaimTypes.Role,
+                    user.Role.Name)
             };
 
             expiresAtUtc = DateTime.UtcNow.AddMinutes(

@@ -9,6 +9,7 @@ using CineRate.Application.Movies.Queries.GetById;
 using CineRate.Application.Movies.Queries.GetMovieById;
 using CineRate.Application.Movies.Queries.GetTmdbMovieDetails;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.IO;
 using System.Linq;
@@ -37,6 +38,7 @@ namespace CineRate.API.Controllers
         #region Create Movie
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> CreateMovie([FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
@@ -125,6 +127,7 @@ namespace CineRate.API.Controllers
 
         [HttpPut("{id:int}")]
         [Consumes("multipart/form-data")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateMovie(int id,[FromForm] CreateMovieDto dto,
             CancellationToken cancellationToken)
         {
@@ -170,6 +173,7 @@ namespace CineRate.API.Controllers
         #region Remove Movie
 
         [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteMovie(int id, CancellationToken cancellationToken)
         {
             var command = new DeleteCommand
@@ -227,7 +231,6 @@ namespace CineRate.API.Controllers
         }
 
         #endregion
-
 
         #endregion
     }

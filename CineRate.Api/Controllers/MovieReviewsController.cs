@@ -55,7 +55,8 @@ namespace CineRate.API.Controllers
 
         #region Add Review
 
-        [Authorize]
+
+        //[AllowAnonymous]
         [HttpPost("movies/{movieId:int}/reviews")]
         public async Task<IActionResult> AddReview(
             int movieId,
@@ -81,7 +82,7 @@ namespace CineRate.API.Controllers
 
         #region Update Review
 
-        [Authorize]
+        //[Authorize]
         [HttpPut("reviews/{reviewId:int}")]
         public async Task<IActionResult> UpdateReview(
             int reviewId,
@@ -110,6 +111,7 @@ namespace CineRate.API.Controllers
 
         #region Delete Review
         [HttpDelete("reviews/{reviewId:int}")]
+
         public async Task<IActionResult> DeleteReview(int reviewId,CancellationToken cancellationToken)
         {
             var userId = GetCurrentUserId();

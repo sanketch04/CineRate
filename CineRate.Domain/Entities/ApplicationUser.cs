@@ -1,4 +1,5 @@
-﻿namespace CineRate.Domain.Entities
+﻿
+namespace CineRate.Domain.Entities
 {
     public class ApplicationUser : BaseEntity
     {
@@ -14,12 +15,19 @@
 
         public string PasswordHash { get; set; } = string.Empty;
 
+        public int RoleId { get; set; }
+
         #endregion
 
         #region Navigation Properties
 
+        public Role Role { get; set; } = null!;
+
         public ICollection<MovieReview> MovieReviews { get; set; }
             = new List<MovieReview>();
+
+        public ICollection<RefreshToken> RefreshTokens { get; set; }
+             = new List<RefreshToken>();
 
         #endregion
     }

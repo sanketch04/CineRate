@@ -1,0 +1,191 @@
+
+<section class="mt-12 space-y-8">
+
+  <!-- Unified Review Heading -->
+  <div>
+    <h2 class="text-2xl font-bold text-cine-text">
+      CineRate Reviews
+    </h2>
+
+    <p class="mt-2 text-sm text-cine-muted">
+      Read what people think about this movie.
+    </p>
+  </div>
+
+  <!-- Unified Review Feed -->
+  @if (loading$ | async) {
+    <p class="text-cine-muted">Loading reviews...</p>
+  }
+  @else if (error$ | async; as error) {
+    <p class="text-red-500">{{ error }}</p>
+  }
+  @else {
+
+    @let cineRateReviews = (reviews$ | async) ?? [];
+    @let combinedReviews = getCombinedReviews(cineRateReviews, tmdbReviews);
+
+    @if (combinedReviews.length > 0) {
+
+      <div class="space-y-5">
+
+        @for (review of combinedReviews; track review.id) {
+
+          <article class="rounded-xl border border-cine-border bg-cine-card p-5">
+
+            <div class="flex items-center justify-between gap-3">
+
+              <div>
+                <h3 class="font-semibold text-cine-text">
+                  {{ review.author }}
+                </h3>
+
+                <p class="mt-1 text-xs text-cine-muted">
+                  {{ review.createdAt | date:'mediumDate' }}
+                </p>
+              </div>
+
+              @if (review.rating !== null) {
+                <span class="shrink-0 font-semibold text-cine-primary">
+                  ★ {{ review.rating }}/5
+                </span>
+              }
+
+            </div>
+
+            <p
+              class="review-comment mt-4 leading-7 text-cine-muted"
+              [class.is-collapsed]="!isReviewExpanded(review.id)"
+            >
+              {{ review.comment }}
+            </p>
+
+            @if (review.comment.length > 180) {
+              <button
+                type="button"
+                (click)="toggleReview(review.id)"
+                class="mt-2 text-sm font-semibold text-cine-primary hover:underline"
+              >
+                {{ isReviewExpanded(review.id) ? 'Show less' : 'Read more' }}
+              </button>
+            }
+
+          </article>
+
+        }
+
+      </div>
+
+    } @else {
+
+      <p class="rounded-xl border border-cine-border bg-cine-card p-5 text-cine-muted">
+        No reviews yet. Be the first to share your thoughts!
+      </p>
+
+    }
+
+  }
+
+  <!-- CineRate Review Pagination -->
+  <div class="flex items-center justify-between">
+
+    <button
+      type="button"
+      (click)="previousPage()"
+      [disabled]="currentPage <= 1"
+      class="rounded-lg border border-cine-border px-4 py-2 text-cine-text disabled:opacity-40"
+    >
+      Previous
+    </button>
+
+    <span class="text-sm text-cine-muted">
+      Page {{ currentPage }}
+    </span>
+
+    <button
+      type="button"
+      (click)="nextPage()"
+      [disabled]="(reviews$ | async)?.length !== pageSize"
+      class="rounded-lg border border-cine-border px-4 py-2 text-cine-text disabled:opacity-40"
+    >
+      Next
+    </button>
+
+  </div>
+
+  <!-- Submit Review -->
+  <div class="rounded-2xl border border-cine-border bg-cine-surface p-6">
+
+    <h3 class="text-xl font-bold text-cine-text">
+      Write Your Review
+    </h3>
+
+    <p class="mt-2 text-sm text-cine-muted">
+      Share your thoughts about this movie.
+    </p>
+
+    <form
+      [formGroup]="reviewForm"
+      (ngSubmit)="submitReview()"
+      class="mt-6 space-y-5"
+    >
+
+      <div>
+        <label class="mb-2 block text-sm font-medium text-cine-text">
+          Your Rating
+        </label>
+
+        <select
+          formControlName="rating"
+          class="w-full rounded-lg border border-cine-border bg-cine-card p-3 text-cine-text outline-none focus:border-cine-primary"
+        >
+          <option [ngValue]="5">5 - Excellent</option>
+          <option [ngValue]="4">4 - Very Good</option>
+          <option [ngValue]="3">3 - Good</option>
+          <option [ngValue]="2">2 - Average</option>
+          <option [ngValue]="1">1 - Poor</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="mb-2 block text-sm font-medium text-cine-text">
+          Your Comment
+        </label>
+
+        <textarea
+          formControlName="comment"
+          rows="5"
+          placeholder="What did you think about this movie?"
+          class="w-full resize-y rounded-lg border border-cine-border bg-cine-card p-3 text-cine-text outline-none focus:border-cine-primary"
+        ></textarea>
+
+        @if (
+          reviewForm.controls.comment.touched &&
+          reviewForm.controls.comment.invalid
+        ) {
+          <p class="mt-2 text-sm text-red-500">
+            Please enter a comment with at least 5 characters.
+          </p>
+        }
+      </div>
+
+      @if (submitError$ | async; as error) {
+        <p class="text-sm text-red-500">{{ error }}</p>
+      }
+
+      <button
+        type="submit"
+        [disabled]="reviewForm.invalid || (submitting$ | async)"
+        class="rounded-lg bg-cine-primary px-6 py-3 font-semibold text-black transition hover:bg-cine-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        @if (submitting$ | async) {
+          Submitting...
+        } @else {
+          Submit Review
+        }
+      </button>
+
+    </form>
+
+  </div>
+
+</section>

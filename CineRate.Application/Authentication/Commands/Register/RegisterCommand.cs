@@ -3,7 +3,7 @@ using MediatR;
 
 namespace CineRate.Application.Authentication.Commands.Register
 {
-    public class RegisterCommand : IRequest<AuthResponseDto>
+    public class RegisterCommand : IRequest<AuthSessionDto>
     {
         #region Properties
 

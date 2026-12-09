@@ -1,17 +1,20 @@
 ﻿using CineRate.Application.Common.DTOs.Auth;
+using CineRate.Application.Auth.Commands.Login;
 using CineRate.Application.Common.Interfaces;
+using CineRate.Domain.Entities;
 using MediatR;
 
 namespace CineRate.Application.Authentication.Commands.Login
 {
-    public class LoginCommandHandler
-        : IRequestHandler<LoginCommand, AuthResponseDto>
+    public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthSessionDto>
     {
         #region Fields
 
         private readonly IUserRepository _userRepository;
         private readonly IPasswordService _passwordService;
         private readonly IJwtTokenService _jwtTokenService;
+        private readonly IRefreshTokenRepository _refreshTokenRepository;
+        private readonly IRefreshTokenService _refreshTokenService;
 
         #endregion
 
@@ -20,18 +23,22 @@ namespace CineRate.Application.Authentication.Commands.Login
         public LoginCommandHandler(
             IUserRepository userRepository,
             IPasswordService passwordService,
-            IJwtTokenService jwtTokenService)
+            IJwtTokenService jwtTokenService,
+            IRefreshTokenRepository refreshTokenRepository,
+            IRefreshTokenService refreshTokenService)
         {
             _userRepository = userRepository;
             _passwordService = passwordService;
             _jwtTokenService = jwtTokenService;
+            _refreshTokenRepository = refreshTokenRepository;
+            _refreshTokenService = refreshTokenService;
         }
 
         #endregion
 
         #region Handle
 
-        public async Task<AuthResponseDto> Handle(
+        public async Task<AuthSessionDto> Handle(
             LoginCommand request,
             CancellationToken cancellationToken)
         {
@@ -56,6 +63,12 @@ namespace CineRate.Application.Authentication.Commands.Login
                     "Invalid email or password.");
             }
 
+            if (user.Role == null)
+            {
+                throw new InvalidOperationException(
+                    "User role could not be loaded.");
+            }
+
             #endregion
 
             #region Verify Password
@@ -73,25 +86,43 @@ namespace CineRate.Application.Authentication.Commands.Login
 
             #endregion
 
-            #region Generate JWT
+            #region Generate Tokens
 
-            var token = _jwtTokenService.GenerateToken(
-                user,
-                out var expiresAtUtc);
+            var accessToken = _jwtTokenService.GenerateToken(
+                user, out var expiresAtUtc);
+
+            var refreshToken = _refreshTokenService.GenerateRefreshToken();
+
+            var refreshTokenEntity = new RefreshToken
+            {
+                UserId = user.Id,
+                TokenHash = _refreshTokenService.HashToken(refreshToken),
+                CreatedAtUtc = DateTime.UtcNow,
+                ExpiresAtUtc = DateTime.UtcNow.AddDays(7)
+            };
+
+            await _refreshTokenRepository.AddAsync(
+                refreshTokenEntity, cancellationToken);
 
             #endregion
 
-            #region Response
+            #region Return Response
 
-            return new AuthResponseDto
+            return new AuthSessionDto
             {
-                UserId = user.Id,
-                UserName = user.UserName,
-                DisplayName = user.DisplayName,
-                Email = user.Email,
-                ProfileImageUrl = user.ProfileImageUrl,
-                Token = token,
-                ExpiresAtUtc = expiresAtUtc
+                RefreshToken = refreshToken,
+
+                AuthResponse = new AuthResponseDto
+                {
+                    UserId = user.Id,
+                    UserName = user.UserName,
+                    DisplayName = user.DisplayName,
+                    Email = user.Email,
+                    ProfileImageUrl = user.ProfileImageUrl,
+                    Role = user.Role.Name,
+                    Token = accessToken,
+                    ExpiresAtUtc = expiresAtUtc
+                }
             };
 
             #endregion

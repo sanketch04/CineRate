@@ -1,99 +1,91 @@
 
 <section class="mt-12 space-y-8">
 
-  <!-- Review Summary -->
-  <div class="rounded-2xl border border-cine-border bg-cine-surface p-6">
-
+  <!-- Unified Review Heading -->
+  <div>
     <h2 class="text-2xl font-bold text-cine-text">
-      CineRate Community Reviews
+      CineRate Reviews
     </h2>
 
-    <div class="mt-5 flex flex-wrap items-center gap-6">
-
-      <div>
-        <p class="text-4xl font-bold text-cine-primary">
-          {{ (averageRating$ | async) ?? 0 }}
-          <span class="text-lg">/ 5</span>
-        </p>
-
-        <p class="mt-1 text-sm text-cine-muted">
-          Average rating
-        </p>
-      </div>
-
-      <div>
-        <p class="text-3xl font-semibold text-cine-text">
-          {{ (totalReviews$ | async) ?? 0 }}
-        </p>
-
-        <p class="mt-1 text-sm text-cine-muted">
-          Total reviews
-        </p>
-      </div>
-
-    </div>
+    <p class="mt-2 text-sm text-cine-muted">
+      Read what people think about this movie.
+    </p>
   </div>
 
-  <!-- Review List -->
-  <div class="space-y-5">
+  <!-- Unified Review Feed -->
+  @if (loading$ | async) {
+    <p class="text-cine-muted">Loading reviews...</p>
+  }
+  @else if (error$ | async; as error) {
+    <p class="text-red-500">{{ error }}</p>
+  }
+  @else {
 
-    <h3 class="text-xl font-semibold text-cine-text">
-      User Reviews
-    </h3>
+    @let cineRateReviews = (reviews$ | async) ?? [];
+    @let combinedReviews = getCombinedReviews(cineRateReviews, tmdbReviews);
 
-    @if (loading$ | async) {
-      <p class="text-cine-muted">Loading reviews...</p>
-    }
+    @if (combinedReviews.length > 0) {
 
-    @else if (error$ | async; as error) {
-      <p class="text-red-500">{{ error }}</p>
-    }
+      <div class="space-y-5">
 
-    @else {
-      @let reviews = (reviews$ | async) ?? [];
-
-      @if (reviews.length > 0) {
-
-        @for (review of reviews; track review.id) {
+        @for (review of combinedReviews; track review.id) {
 
           <article class="rounded-xl border border-cine-border bg-cine-card p-5">
 
             <div class="flex items-center justify-between gap-3">
 
               <div>
-                <h4 class="font-semibold text-cine-text">
-                  {{ review.user.displayName }}
-                </h4>
+                <h3 class="font-semibold text-cine-text">
+                  {{ review.author }}
+                </h3>
 
-                <p class="text-xs text-cine-muted">
-                  {{ review.createdAtUtc | date:'mediumDate' }}
+                <p class="mt-1 text-xs text-cine-muted">
+                  {{ review.createdAt | date:'mediumDate' }}
                 </p>
               </div>
 
-              <span class="font-semibold text-cine-primary">
-                ★ {{ review.rating }}/5
-              </span>
+              @if (review.rating !== null) {
+                <span class="shrink-0 font-semibold text-cine-primary">
+                  ★ {{ review.rating }}/5
+                </span>
+              }
 
             </div>
 
-            <p class="mt-4 leading-7 text-cine-muted">
+            <p
+              class="review-comment mt-4 leading-7 text-cine-muted"
+              [class.is-collapsed]="!isReviewExpanded(review.id)"
+            >
               {{ review.comment }}
             </p>
+
+            @if (review.comment.length > 180) {
+              <button
+                type="button"
+                (click)="toggleReview(review.id)"
+                class="mt-2 text-sm font-semibold text-cine-primary hover:underline"
+              >
+                {{ isReviewExpanded(review.id) ? 'Show less' : 'Read more' }}
+              </button>
+            }
 
           </article>
 
         }
 
-      } @else {
-        <p class="text-cine-muted">
-          No reviews yet. Be the first to review this movie!
-        </p>
-      }
+      </div>
+
+    } @else {
+
+      <p class="rounded-xl border border-cine-border bg-cine-card p-5 text-cine-muted">
+        No reviews yet. Be the first to share your thoughts!
+      </p>
+
     }
 
-  </div>
+  }
 
-  <!-- Pagination -->
+  <!-- CineRate Review Pagination -->
   <div class="flex items-center justify-between">
 
     <button
@@ -112,9 +104,7 @@
     <button
       type="button"
       (click)="nextPage()"
-      [disabled]="
-        (reviews$ | async)?.length !== pageSize
-      "
+      [disabled]="(reviews$ | async)?.length !== pageSize"
       class="rounded-lg border border-cine-border px-4 py-2 text-cine-text disabled:opacity-40"
     >
       Next

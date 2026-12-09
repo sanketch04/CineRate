@@ -2,46 +2,55 @@
 import {
   Component,
   OnInit,
-  inject,
-  DestroyRef
+  DestroyRef,
+  inject
 } from '@angular/core';
 
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Store } from '@ngrx/store';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { map, filter, distinctUntilChanged } from 'rxjs';
+import {
+  map,
+  filter,
+  distinctUntilChanged
+} from 'rxjs';
 
 import { MovieState } from '../../data-access/movie.state';
 import { MovieActions } from '../../data-access/actions/movie.actions';
 
 import {
-  selectSelectedMovie,
-  selectMoviesLoading,
-  selectMoviesError
+  selectMovieDetails,
+  selectMovieDetailsLoading,
+  selectMovieDetailsError
 } from '../../data-access/selectors/movie.selectors';
 
 import { ReviewList } from '../../../reviews/components/review-list/review-list';
 
-import { getPosterUrl } from '../../../../core/utils/image-url.util';
-
 @Component({
   selector: 'app-movie-details',
   standalone: true,
-  imports: [AsyncPipe, ReviewList],
+  imports: [
+    AsyncPipe,
+    DatePipe,
+    ReviewList
+  ],
   templateUrl: './movie-details.html'
 })
 export class MovieDetails implements OnInit {
 
-  private store = inject(Store<{ movies: MovieState }>);
-  private route = inject(ActivatedRoute);
-  private destroyRef = inject(DestroyRef);
+  // Dependencies
+  private readonly store = inject(Store<{ movies: MovieState }>);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
-  movie$ = this.store.select(selectSelectedMovie);
-  loading$ = this.store.select(selectMoviesLoading);
-  error$ = this.store.select(selectMoviesError);
+  // NgRx Selectors
+  readonly movieDetails$ = this.store.select(selectMovieDetails);
+  readonly loading$ = this.store.select(selectMovieDetailsLoading);
+  readonly error$ = this.store.select(selectMovieDetailsError);
 
+  // Component Initialization
   ngOnInit(): void {
 
     this.route.paramMap.pipe(
@@ -58,17 +67,66 @@ export class MovieDetails implements OnInit {
 
     ).subscribe(movieId => {
 
-      console.log('Loading movie ID:', movieId);
-
-      this.store.dispatch(
-        MovieActions.loadMovieDetails({ movieId })
-      );
+      this.loadMovieDetails(movieId, 1);
 
     });
 
   }
 
-  getPosterUrl(posterPath: string | null): string {
-    return getPosterUrl(posterPath);
+  // Load Movie Details and Reviews
+  loadMovieDetails(movieId: number, page: number): void {
+
+    this.store.dispatch(
+      MovieActions.loadMovieDetailsWithReviews({
+        movieId,
+        page
+      })
+    );
+
   }
+
+  // TMDB Poster URL
+  getTmdbPosterUrl(posterPath: string | null): string {
+
+    if (!posterPath) {
+      return '';
+    }
+
+    return `https://image.tmdb.org/t/p/w500${posterPath}`;
+
+  }
+
+  // TMDB Backdrop URL
+  getTmdbBackdropUrl(backdropPath: string | null): string {
+
+    if (!backdropPath) {
+      return '';
+    }
+
+    return `https://image.tmdb.org/t/p/w1280${backdropPath}`;
+
+  }
+
+  // Next Review Page
+  nextPage(
+    movieId: number,
+    currentPage: number,
+    totalPages: number
+  ): void {
+
+    if (currentPage < totalPages) {
+      this.loadMovieDetails(movieId, currentPage + 1);
+    }
+
+  }
+
+  // Previous Review Page
+  previousPage(movieId: number, currentPage: number): void {
+
+    if (currentPage > 1) {
+      this.loadMovieDetails(movieId, currentPage - 1);
+    }
+
+  }
+
 }

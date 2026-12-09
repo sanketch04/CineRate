@@ -166,3 +166,36 @@
   object-fit: contain;
   display: block;
 }
+
+.user-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.user-name {
+  color: #e4e4ec;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.logout-button {
+  padding: 10px 16px;
+  color: #17120a;
+  background: #eab83f;
+  border: none;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #dba92e;
+  }
+}
+
+@media (max-width: 550px) {
+  .user-section {
+    flex-wrap: wrap;
+  }
+}

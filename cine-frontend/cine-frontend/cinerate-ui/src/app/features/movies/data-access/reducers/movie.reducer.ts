@@ -11,49 +11,54 @@ export const movieAdapter = createEntityAdapter<Movie>({
   sortComparer: (a, b) => a.title.localeCompare(b.title)
 });
 
-export const initialMovieState: MovieState =
-  movieAdapter.getInitialState({
+export const initialMovieState: MovieState = movieAdapter.getInitialState({
+  // Movie listing
+  loading: false,
+  error: null,
 
-    loading: false,
-    error: null,
+  // Movie mutations
+  saving: false,
+  saveError: null,
 
-    saving: false,
-    saveError: null,
+  // Selection
+  selectedMovieId: null,
 
-    selectedMovieId: null
-
-  });
+  // Combined movie details
+  movieDetails: null,
+  detailsLoading: false,
+  detailsError: null,
+});
 
 export const movieReducer = createReducer<MovieState>(
   initialMovieState,
 
-  // Load all movies
-  on(MovieActions.loadMovies, state => ({
+  // READ: All movies
+  on(MovieActions.loadMovies, (state) => ({
     ...state,
     loading: true,
-    error: null
+    error: null,
   })),
 
   on(MovieActions.loadMoviesSuccess, (state, { movies }) =>
     movieAdapter.setAll(movies, {
       ...state,
       loading: false,
-      error: null
-    })
+      error: null,
+    }),
   ),
 
   on(MovieActions.loadMoviesFailure, (state, { error }) => ({
     ...state,
     loading: false,
-    error
+    error,
   })),
 
-  // Load movie details
-  on(MovieActions.loadMovieDetails, state => ({
+  // READ: Basic movie details
+  on(MovieActions.loadMovieDetails, (state) => ({
     ...state,
     loading: true,
     error: null,
-    selectedMovieId: null
+    selectedMovieId: null,
   })),
 
   on(MovieActions.loadMovieDetailsSuccess, (state, { movie }) =>
@@ -61,63 +66,106 @@ export const movieReducer = createReducer<MovieState>(
       ...state,
       loading: false,
       error: null,
-      selectedMovieId: movie.id
-    })
+      selectedMovieId: movie.id,
+    }),
   ),
 
   on(MovieActions.loadMovieDetailsFailure, (state, { error }) => ({
     ...state,
     loading: false,
-    error
+    error,
   })),
 
-  // Create movie
-  on(MovieActions.createMovie, state => ({
+  // READ: Combined movie details and reviews
+  on(MovieActions.loadMovieDetailsWithReviews, (state) => ({
+    ...state,
+    detailsLoading: true,
+    detailsError: null,
+    movieDetails: null,
+  })),
+
+  on(MovieActions.loadMovieDetailsWithReviewsSuccess, (state, { details }) => ({
+    ...state,
+    movieDetails: details,
+    detailsLoading: false,
+    detailsError: null,
+  })),
+
+  on(MovieActions.loadMovieDetailsWithReviewsFailure, (state, { error }) => ({
+    ...state,
+    detailsLoading: false,
+    detailsError: error,
+  })),
+
+  // CREATE
+  on(MovieActions.createMovie, (state) => ({
     ...state,
     saving: true,
-    saveError: null
+    saveError: null,
   })),
 
-  on(MovieActions.createMovieSuccess, state => ({
+  on(MovieActions.createMovieSuccess, (state) => ({
     ...state,
     saving: false,
-    saveError: null
+    saveError: null,
   })),
 
   on(MovieActions.createMovieFailure, (state, { error }) => ({
     ...state,
     saving: false,
-    saveError: error
+    saveError: error,
   })),
 
-  // Update movie
-  on(MovieActions.updateMovie, state => ({
+  // UPDATE
+  on(MovieActions.updateMovie, (state) => ({
     ...state,
     saving: true,
-    saveError: null
+    saveError: null,
   })),
 
-  on(MovieActions.updateMovieSuccess, state => ({
+  on(MovieActions.updateMovieSuccess, (state) => ({
     ...state,
     saving: false,
-    saveError: null
+    saveError: null,
   })),
 
   on(MovieActions.updateMovieFailure, (state, { error }) => ({
     ...state,
     saving: false,
-    saveError: error
+    saveError: error,
   })),
 
-  // Select movie
+  // DELETE
+  on(MovieActions.deleteMovie, (state) => ({
+    ...state,
+    saving: true,
+    saveError: null,
+  })),
+
+  on(MovieActions.deleteMovieSuccess, (state, { movieId }) => ({
+    ...movieAdapter.removeOne(movieId, state),
+    saving: false,
+    saveError: null,
+    selectedMovieId: state.selectedMovieId === movieId ? null : state.selectedMovieId,
+    movieDetails: state.movieDetails?.cineRateMovieId === movieId ? null : state.movieDetails,
+  })),
+
+  on(MovieActions.deleteMovieFailure, (state, { error }) => ({
+    ...state,
+    saving: false,
+    saveError: error,
+  })),
+
+  // SELECTION
   on(MovieActions.selectMovie, (state, { movieId }) => ({
     ...state,
-    selectedMovieId: movieId
+    selectedMovieId: movieId,
   })),
 
-  // Clear selection
-  on(MovieActions.clearSelectedMovie, state => ({
+  on(MovieActions.clearSelectedMovie, (state) => ({
     ...state,
-    selectedMovieId: null
-  }))
+    selectedMovieId: null,
+    movieDetails: null,
+    detailsError: null,
+  })),
 );

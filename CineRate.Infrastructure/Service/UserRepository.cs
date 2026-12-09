@@ -1,4 +1,5 @@
-﻿using CineRate.Application.Common.Interfaces;
+﻿
+using CineRate.Application.Common.Interfaces;
 using CineRate.Domain.Entities;
 using CineRate.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ namespace CineRate.Infrastructure.Repositories
             CancellationToken cancellationToken)
         {
             return await _context.ApplicationUsers
+                .Include(user => user.Role)
                 .FirstOrDefaultAsync(
                     user => user.Email == email,
                     cancellationToken);
@@ -43,6 +45,7 @@ namespace CineRate.Infrastructure.Repositories
             CancellationToken cancellationToken)
         {
             return await _context.ApplicationUsers
+                .Include(user => user.Role)
                 .FirstOrDefaultAsync(
                     user => user.UserName == userName,
                     cancellationToken);
@@ -65,6 +68,7 @@ namespace CineRate.Infrastructure.Repositories
             return user;
         }
 
-        #endregion
     }
+
+    #endregion
 }

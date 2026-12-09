@@ -1,11 +1,6 @@
-
 import { Injectable, inject } from '@angular/core';
-
-import {
-  Actions,
-  createEffect,
-  ofType
-} from '@ngrx/effects';
+import { Actions, createEffect, ofType } from '@ngrx/effects';
+import { ApiErrorService } from '../../../../core/services/api-error.service';
 
 import {
   catchError,
@@ -20,94 +15,80 @@ import { ReviewActions } from '../actions/review.actions';
 
 @Injectable()
 export class ReviewEffects {
-
+  private apiErrorService = inject(ApiErrorService);
   private actions$ = inject(Actions);
   private reviewService = inject(ReviewService);
 
   // Load reviews for a movie
   loadMovieReviews$ = createEffect(() =>
     this.actions$.pipe(
-
       ofType(ReviewActions.loadMovieReviews),
 
       switchMap(({ movieId, page, pageSize }) =>
-        this.reviewService.getMovieReviews(
-          movieId,
-          page,
-          pageSize
-        ).pipe(
-
-          map(response =>
+        this.reviewService.getMovieReviews(movieId, page, pageSize).pipe(
+          map((response) =>
             ReviewActions.loadMovieReviewsSuccess({
-              response
-            })
+              response,
+            }),
           ),
 
-          catchError(error =>
+          catchError((error) =>
             of(
               ReviewActions.loadMovieReviewsFailure({
-                error: error?.error?.message
-                  || error?.message
-                  || 'Unable to load reviews.'
-              })
-            )
-          )
-
-        )
-      )
-    )
+                error: this.apiErrorService.getMessage(
+                  error,
+                  'We could not load the reviews. Please try again.',
+                ),
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 
   // Submit a new review
   createMovieReview$ = createEffect(() =>
     this.actions$.pipe(
-
       ofType(ReviewActions.createMovieReview),
 
       exhaustMap(({ movieId, request, page, pageSize }) =>
-        this.reviewService.createMovieReview(
-          movieId,
-          request
-        ).pipe(
-
+        this.reviewService.createMovieReview(movieId, request).pipe(
           map(() =>
             ReviewActions.createMovieReviewSuccess({
               movieId,
               page,
-              pageSize
-            })
+              pageSize,
+            }),
           ),
 
-          catchError(error =>
+          catchError((error) =>
             of(
               ReviewActions.createMovieReviewFailure({
-                error: error?.error?.message
-                  || error?.message
-                  || 'Unable to submit your review.'
-              })
-            )
-          )
-
-        )
-      )
-    )
+                error: this.apiErrorService.getMessage(
+                  error,
+                  'We could not submit your review. Please try again.',
+                ),
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 
   // Reload reviews after successful submission
   reloadReviewsAfterCreate$ = createEffect(() =>
     this.actions$.pipe(
-
       ofType(ReviewActions.createMovieReviewSuccess),
 
       map(({ movieId, page, pageSize }) =>
         ReviewActions.loadMovieReviews({
           movieId,
           page,
-          pageSize
-        })
-      )
-
-    )
+          pageSize,
+        }),
+      ),
+    ),
   );
-
 }

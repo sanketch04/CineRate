@@ -1,3 +1,4 @@
+
 <header class="header">
   <div class="header-container">
 
@@ -12,6 +13,7 @@
 
     <!-- Navigation -->
     <nav class="navigation">
+
       <a
         routerLink="/home"
         routerLinkActive="active"
@@ -19,8 +21,18 @@
         Home
       </a>
 
-      <a href="#movies">Movies</a>
-      <a href="#top-rated">Top Rated</a>
+      <a routerLink="/home" fragment="movies">Movies</a>
+
+      <a routerLink="/home" fragment="top-rated">Top Rated</a>
+
+      @if (authService.isAdmin()) {
+        <a
+          routerLink="/admin/movies"
+          routerLinkActive="active">
+          Admin Dashboard
+        </a>
+      }
+
     </nav>
 
     <!-- Search and Authentication -->
@@ -28,6 +40,7 @@
 
       <div class="search-box">
         <span class="search-icon">⌕</span>
+
         <input
           type="text"
           placeholder="Search movies..."
@@ -35,11 +48,34 @@
         />
       </div>
 
-      <a routerLink="/login" class="login-link">Login</a>
+      @if (authService.isAuthenticated()) {
 
-      <a routerLink="/register" class="register-button">
-        Sign Up
-      </a>
+        <div class="user-section">
+
+          <span class="user-name">
+            Hi, {{ authService.currentUser()?.displayName }}
+          </span>
+
+          <button
+            type="button"
+            class="logout-button"
+            (click)="logout()">
+            Logout
+          </button>
+
+        </div>
+
+      } @else {
+
+        <a routerLink="/login" class="login-link">
+          Login
+        </a>
+
+        <a routerLink="/register" class="register-button">
+          Sign Up
+        </a>
+
+      }
 
     </div>
 

@@ -1,4 +1,5 @@
-﻿using CineRate.Application.Common.DTOs.Auth;
+﻿
+using CineRate.Application.Common.DTOs.Auth;
 using CineRate.Application.Common.Interfaces;
 using CineRate.Domain.Entities;
 using MediatR;
@@ -6,13 +7,21 @@ using MediatR;
 namespace CineRate.Application.Authentication.Commands.Register
 {
     public class RegisterCommandHandler
-        : IRequestHandler<RegisterCommand, AuthResponseDto>
+        : IRequestHandler<RegisterCommand, AuthSessionDto>
     {
+        #region Constants
+
+        private const int DefaultUserRoleId = 2;
+
+        #endregion
+
         #region Fields
 
         private readonly IUserRepository _userRepository;
         private readonly IPasswordService _passwordService;
         private readonly IJwtTokenService _jwtTokenService;
+        private readonly IRefreshTokenRepository _refreshTokenRepository;
+        private readonly IRefreshTokenService _refreshTokenService;
 
         #endregion
 
@@ -21,18 +30,22 @@ namespace CineRate.Application.Authentication.Commands.Register
         public RegisterCommandHandler(
             IUserRepository userRepository,
             IPasswordService passwordService,
-            IJwtTokenService jwtTokenService)
+            IJwtTokenService jwtTokenService,
+            IRefreshTokenRepository refreshTokenRepository,
+            IRefreshTokenService refreshTokenService)
         {
             _userRepository = userRepository;
             _passwordService = passwordService;
             _jwtTokenService = jwtTokenService;
+            _refreshTokenRepository = refreshTokenRepository;
+            _refreshTokenService = refreshTokenService;
         }
 
         #endregion
 
         #region Handle
 
-        public async Task<AuthResponseDto> Handle(
+        public async Task<AuthSessionDto> Handle(
             RegisterCommand request,
             CancellationToken cancellationToken)
         {
@@ -61,8 +74,7 @@ namespace CineRate.Application.Authentication.Commands.Register
             #region Check Existing User
 
             var existingEmail = await _userRepository.GetByEmailAsync(
-                email,
-                cancellationToken);
+                email, cancellationToken);
 
             if (existingEmail != null)
             {
@@ -70,10 +82,8 @@ namespace CineRate.Application.Authentication.Commands.Register
                     "Email is already registered.");
             }
 
-            var existingUserName =
-                await _userRepository.GetByUserNameAsync(
-                    userName,
-                    cancellationToken);
+            var existingUserName = await _userRepository.GetByUserNameAsync(
+                userName, cancellationToken);
 
             if (existingUserName != null)
             {
@@ -89,38 +99,67 @@ namespace CineRate.Application.Authentication.Commands.Register
             {
                 UserName = userName,
                 Email = email,
-                DisplayName = request.DisplayName.Trim()
+                DisplayName = request.DisplayName.Trim(),
+                RoleId = DefaultUserRoleId
             };
 
             user.PasswordHash = _passwordService.HashPassword(
-                user,
-                request.Password);
+                user, request.Password);
 
-            await _userRepository.AddAsync(
-                user,
-                cancellationToken);
+            await _userRepository.AddAsync(user, cancellationToken);
 
             #endregion
 
-            #region Generate JWT
+            #region Get Registered User
 
-            var token = _jwtTokenService.GenerateToken(
-                user,
-                out var expiresAtUtc);
+            var registeredUser = await _userRepository.GetByEmailAsync(
+                email, cancellationToken);
 
-            #endregion
-
-            #region Response
-
-            return new AuthResponseDto
+            if (registeredUser == null || registeredUser.Role == null)
             {
-                UserId = user.Id,
-                UserName = user.UserName,
-                DisplayName = user.DisplayName,
-                Email = user.Email,
-                ProfileImageUrl = user.ProfileImageUrl,
-                Token = token,
-                ExpiresAtUtc = expiresAtUtc
+                throw new InvalidOperationException(
+                    "Unable to retrieve registered user and role.");
+            }
+
+            #endregion
+
+            #region Generate Tokens
+
+            var accessToken = _jwtTokenService.GenerateToken(
+                registeredUser, out var expiresAtUtc);
+
+            var refreshToken = _refreshTokenService.GenerateRefreshToken();
+
+            var refreshTokenEntity = new RefreshToken
+            {
+                UserId = registeredUser.Id,
+                TokenHash = _refreshTokenService.HashToken(refreshToken),
+                CreatedAtUtc = DateTime.UtcNow,
+                ExpiresAtUtc = DateTime.UtcNow.AddDays(7)
+            };
+
+            await _refreshTokenRepository.AddAsync(
+                refreshTokenEntity, cancellationToken);
+
+            #endregion
+
+            #region Return Response
+
+            return new AuthSessionDto
+            {
+                RefreshToken = refreshToken,
+
+                AuthResponse = new AuthResponseDto
+                {
+                    UserId = registeredUser.Id,
+                    UserName = registeredUser.UserName,
+                    DisplayName = registeredUser.DisplayName,
+                    Email = registeredUser.Email,
+                    ProfileImageUrl = registeredUser.ProfileImageUrl,
+                    Role = registeredUser.Role.Name,
+                    Token = accessToken,
+                    ExpiresAtUtc = expiresAtUtc
+                }
             };
 
             #endregion

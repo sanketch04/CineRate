@@ -1,4 +1,4 @@
 export const API_CONSTANTS = {
-  BASE_URL: 'https://localhost:7159',
+  BASE_URL: '',
   MOVIES: '/api/Movies'
 };

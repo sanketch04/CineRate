@@ -1,0 +1,100 @@
+
+<section class="auth-page">
+  <div class="auth-card">
+
+    <a routerLink="/home" class="auth-brand">
+      <span class="brand-highlight">C</span>ineRate
+    </a>
+
+    <h1>Create Account</h1>
+    <p class="subtitle">Join CineRate and share your movie experience.</p>
+
+    @if (errorMessage()) {
+      <div class="error-message" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <label for="userName">Username</label>
+        <input
+          id="userName"
+          type="text"
+          formControlName="userName"
+          placeholder="Choose a username"
+          autocomplete="username"
+        />
+
+        @if (registerForm.controls.userName.touched &&
+             registerForm.controls.userName.invalid) {
+          <small>Username is required and must contain at least 3 characters.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="displayName">Display Name</label>
+        <input
+          id="displayName"
+          type="text"
+          formControlName="displayName"
+          placeholder="Enter your display name"
+          autocomplete="name"
+        />
+
+        @if (registerForm.controls.displayName.touched &&
+             registerForm.controls.displayName.invalid) {
+          <small>Display name is required and must contain at least 2 characters.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="Enter your email"
+          autocomplete="email"
+        />
+
+        @if (registerForm.controls.email.touched &&
+             registerForm.controls.email.invalid) {
+          <small>Enter a valid email address.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Create a password"
+          autocomplete="new-password"
+        />
+
+        @if (registerForm.controls.password.touched &&
+             registerForm.controls.password.invalid) {
+          <small>Password must contain at least 8 characters.</small>
+        }
+      </div>
+
+      <button type="submit" [disabled]="loading()">
+        @if (loading()) {
+          Creating Account...
+        } @else {
+          Sign Up
+        }
+      </button>
+
+    </form>
+
+    <p class="auth-footer">
+      Already have an account?
+      <a routerLink="/login">Login</a>
+    </p>
+
+  </div>
+</section>

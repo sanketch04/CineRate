@@ -67,8 +67,16 @@ namespace CineRate.Application.Movies.Commands.DeleteMovieReview
 
             #region Invalidate Cache
 
-            await _cacheService.RemoveAsync(
-                $"reviews:movie:{movieId}",
+            var versionKey = $"reviews:movie:{movieId}:version";
+
+            var currentVersion = await _cacheService.GetAsync<int>(
+                versionKey,
+                cancellationToken);
+
+            await _cacheService.SetAsync(
+                versionKey,
+                currentVersion + 1,
+                TimeSpan.FromDays(30),
                 cancellationToken);
 
             #endregion
